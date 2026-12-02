@@ -41,6 +41,14 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT
   );
+
+  CREATE TABLE IF NOT EXISTS day_history (
+    uid TEXT NOT NULL,
+    date TEXT NOT NULL,
+    data TEXT,
+    updated_at TEXT,
+    PRIMARY KEY (uid, date)
+  );
 `);
 
 // Safely add uid column for existing users (will throw if it already exists, which is fine)
@@ -129,6 +137,27 @@ module.exports = {
       .all(uid);
   },
 
+  getAllLogs: (uid) => {
+    return db
+      .prepare("SELECT * FROM logs WHERE uid = ? ORDER BY id DESC")
+      .all(uid);
+  },
+
+  // Per-user daily summaries (used by Insights). Kept separate from the
+  // session table so history survives logout.
+  saveDaySummary: (uid, date, data) => {
+    return db
+      .prepare("INSERT OR REPLACE INTO day_history (uid, date, data, updated_at) VALUES (?, ?, ?, ?)")
+      .run(uid || "local", date, JSON.stringify(data), new Date().toISOString());
+  },
+
+  getDayHistory: (uid, limit = 60) => {
+    return db
+      .prepare("SELECT date, data FROM day_history WHERE uid = ? ORDER BY date DESC LIMIT ?")
+      .all(uid || "local", limit)
+      .map(row => ({ date: row.date, ...JSON.parse(row.data) }));
+  },
+
   setSession: (key, val) => {
     return db
       .prepare("INSERT OR REPLACE INTO session (key, value) VALUES (?, ?)")
@@ -145,6 +174,7 @@ module.exports = {
   clearData: () => {
     db.prepare("DELETE FROM logs").run();
     db.prepare("DELETE FROM session").run();
+    db.prepare("DELETE FROM day_history").run();
     db.prepare("VACUUM").run();
   },
 
