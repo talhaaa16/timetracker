@@ -55,6 +55,13 @@ The mobile app and desktop app sync using this API.
    npm start
    ```
 
+### 📦 Releasing the Desktop App
+The installer must never contain secrets. Releases read the database URL from `app-config.json` (git-ignored), which should use a **restricted** MongoDB user (only `find`/`insert` on `users`, `insert` on `logs`).
+1. Copy `app-config.example.json` to `app-config.json` and set `mongodbUrl`.
+2. Bump `version` in `package.json` (and the two version labels in `index.html`).
+3. Run `npm run publish` — it uses your `gh` login for the GitHub token, verifies no env files are inside the package, then uploads a **draft** release.
+4. Publish the draft on GitHub to ship the auto-update.
+
 ### 3. Mobile App (Flutter)
 1. **Prerequisites:** Flutter SDK
 2. **Run:**

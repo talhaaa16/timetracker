@@ -1,0 +1,3 @@
+{
+    "mongodbUrl": "mongodb+srv://timetracker-app:<password>@<your-cluster>.mongodb.net/?retryWrites=true&w=majority"
+}

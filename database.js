@@ -8,8 +8,20 @@ require("dotenv").config({ path: path.join(__dirname, ".env") });
 let mongoClient = null;
 let mongoDb = null;
 
-if (process.env.MONGODB_CLUSTER_URL) {
-    mongoClient = new MongoClient(process.env.MONGODB_CLUSTER_URL);
+// Production builds read the (restricted) database URL from app-config.json,
+// which is bundled with the app. Secrets like GITHUB_TOKEN never ship.
+function readAppConfig() {
+    try {
+        return JSON.parse(require("fs").readFileSync(path.join(__dirname, "app-config.json"), "utf8"));
+    } catch (e) {
+        return {};
+    }
+}
+
+const mongoUrl = readAppConfig().mongodbUrl || process.env.MONGODB_CLUSTER_URL;
+
+if (mongoUrl) {
+    mongoClient = new MongoClient(mongoUrl);
     mongoClient.connect()
         .then(() => {
             mongoDb = mongoClient.db("timetracker");

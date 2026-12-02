@@ -9,6 +9,7 @@ dist/
 
 
 serviceAccountKey.json
+app-config.json
 google-services.json
 
 # Flutter / Dart
