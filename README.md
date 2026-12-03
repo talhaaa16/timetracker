@@ -23,15 +23,22 @@ A sleek, professional dark-themed application designed for your primary workstat
 
 ---
 
-## 📱 Mobile Application (Flutter)
+## 📱 Mobile Application (Flutter · Android)
 
-A modern Material 3 viewer to keep track of your activities on the go.
+A full Material You time tracker for your phone. Works on its own (offline) or synced with the desktop app through the backend API.
 
 ### ✨ Key Features
-*   **Modern UI:** Beautiful gradient-based design with professional dark mode and Material You components.
-*   **Date-Wise Filtering:** Navigate through your historical logs with a dedicated date picker and day-by-day navigation.
-*   **Visual Analytics:** 7-day activity trend charts and event distribution statistics (Bar charts/Distribution maps).
-*   **Real-time Sync:** Powered by a custom Node.js REST API to ensure your desktop logs are visible on your mobile device instantly.
+*   **Live shift timer:** Punch in (full day, half day, custom length or "I punched in earlier"), progress ring, leave-at ETA, remaining time and overtime counter.
+*   **Breaks:** Start/end breaks, ±5m/+15m quick adjustments with undo, break allowance tracking.
+*   **Edit on the fly:** Change punch-in time or shift length mid-day; resume after ending the day.
+*   **Notifications:** Live ongoing notification with a running chronometer and *Start break / End break / End day* buttons, "shift complete" alert, heads-up before the shift ends, overtime warning, long-break reminder, daily punch-in reminder on chosen weekdays, focus-session alerts. Exact alarms supported.
+*   **Focus timer:** Pomodoro sessions (15–60 min) and short breaks; finished sessions are logged as `FOCUS_DONE`.
+*   **Tasks & notes:** Daily checklist (swipe to delete, undo, completed tasks logged as `TASK_DONE`) and an auto-saving scratchpad.
+*   **History:** Calendar with goal markers, per-day stats and timeline, search across all activity with event-type filters, delete mistaken entries.
+*   **Insights:** 7/14/30-day hours chart with goal line, totals, averages, average punch-in time, best day, streaks, focus and task counts, activity mix.
+*   **Daily goal & streaks**, **CSV export** via the share sheet.
+*   **Sync:** Offline queue that uploads mobile events (with their original time) and pulls desktop/Mewurk history; configurable server address.
+*   **Android-native UI:** Material 3 with Material You wallpaper colors (or a chosen accent), light/dark/system theme, predictive back, app shortcuts (long-press the icon: Punch in, Start/End break, Focus), haptics.
 
 ---
 
@@ -70,6 +77,8 @@ The installer must never contain secrets. Releases read the database URL from `a
    flutter pub get
    flutter run
    ```
+3. **Build an APK:** `flutter build apk --release` → `build/app/outputs/flutter-apk/app-release.apk`
+4. **Sync:** on the sign-in screen enter the address of your backend (e.g. `192.168.1.20:3000` on the same Wi-Fi, or an `https://` URL), or choose *Use on this phone only*.
 
 ---
 

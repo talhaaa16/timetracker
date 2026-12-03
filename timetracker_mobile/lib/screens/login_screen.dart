@@ -1,198 +1,196 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
-import 'main_screen.dart';
 
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+import '../app_scope.dart';
+import '../services/api.dart';
+import '../services/notifications.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginPageState extends State<LoginPage> {
-  final emailCtrl = TextEditingController();
-  final passCtrl = TextEditingController();
-  bool loading = false;
-  String error = '';
+class _LoginScreenState extends State<LoginScreen> {
+  final _form = GlobalKey<FormState>();
+  final _server = TextEditingController(text: App.settings.serverUrl);
+  final _email = TextEditingController();
+  final _pass = TextEditingController();
+  final _first = TextEditingController();
+  final _last = TextEditingController();
+  bool _signup = false;
+  bool _loading = false;
+  bool _showPass = false;
+  String? _error;
 
-  Future<void> login() async {
-    setState(() {
-      loading = true;
-      error = '';
-    });
-
-    try {
-      final response = await http.post(
-        Uri.parse('http://localhost:3000/auth/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': emailCtrl.text.trim(),
-          'password': passCtrl.text,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('token', data['token']);
-        await prefs.setString('uid', data['uid']);
-        
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const MainScreen()),
-          );
-        }
-      } else {
-        final errorData = jsonDecode(response.body);
-        setState(() => error = errorData['error'] ?? 'Login failed');
-      }
-    } catch (e) {
-      setState(() => error = "Network error or invalid server");
+  @override
+  void dispose() {
+    for (final c in [_server, _email, _pass, _first, _last]) {
+      c.dispose();
     }
+    super.dispose();
+  }
 
-    setState(() => loading = false);
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    App.settings.update((s) => s.serverUrl = _server.text.trim());
+    final api = Api(App.settings.normalizedServerUrl);
+    try {
+      final r = _signup
+          ? await api.signup(_email.text.trim(), _pass.text, _first.text.trim(), _last.text.trim())
+          : await api.login(_email.text.trim(), _pass.text);
+      await Notifier.instance.requestPermissions();
+      await App.repo.signIn(r);
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _offline() async {
+    await Notifier.instance.requestPermissions();
+    await App.repo.useOffline();
   }
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0a0e27),
-              Color(0xFF1a1f3a),
-              Color(0xFF0f1729),
-            ],
-          ),
-        ),
+      body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Card(
-              elevation: 8,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(32),
-                constraints: const BoxConstraints(maxWidth: 400),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Form(
+                key: _form,
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Image.asset(
-                          'assets/images/logo.jpg',
-                          fit: BoxFit.contain,
-                        ),
+                    Center(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(24),
+                        child: Image.asset('assets/images/logo.jpg', width: 88, height: 88, fit: BoxFit.cover),
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
-                      "Timetracker",
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    Text(_signup ? 'Create account' : 'Welcome back',
+                        textAlign: TextAlign.center, style: tt.headlineMedium),
                     const SizedBox(height: 8),
-                    Text(
-                      "Track your activities",
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey[400],
-                      ),
-                    ),
+                    Text('Track your shift, breaks and focus — synced with your desktop.',
+                        textAlign: TextAlign.center,
+                        style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                     const SizedBox(height: 32),
-                    TextField(
-                      controller: emailCtrl,
-                      decoration: InputDecoration(
-                        labelText: "Email",
-                        prefixIcon: const Icon(Icons.email_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                    TextFormField(
+                      controller: _server,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        labelText: 'Server address',
+                        hintText: 'e.g. 192.168.1.20:3000',
+                        prefixIcon: Icon(Icons.dns_outlined),
                       ),
-                      keyboardType: TextInputType.emailAddress,
+                      validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the sync server address' : null,
                     ),
                     const SizedBox(height: 16),
-                    TextField(
-                      controller: passCtrl,
+                    if (_signup) ...[
+                      Row(children: [
+                        Expanded(
+                          child: TextFormField(
+                            controller: _first,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: const InputDecoration(labelText: 'First name'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: TextFormField(
+                            controller: _last,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: const InputDecoration(labelText: 'Last name'),
+                          ),
+                        ),
+                      ]),
+                      const SizedBox(height: 16),
+                    ],
+                    TextFormField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+                      validator: (v) => (v ?? '').contains('@') ? null : 'Enter a valid email',
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _pass,
+                      obscureText: !_showPass,
+                      autofillHints: const [AutofillHints.password],
+                      onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
-                        labelText: "Password",
-                        prefixIcon: const Icon(Icons.lock_outlined),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                        labelText: 'Password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(_showPass ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                          onPressed: () => setState(() => _showPass = !_showPass),
                         ),
                       ),
-                      obscureText: true,
+                      validator: (v) => (v ?? '').length < (_signup ? 6 : 1)
+                          ? (_signup ? 'At least 6 characters' : 'Enter your password')
+                          : null,
                     ),
-                    const SizedBox(height: 24),
-                    if (error.isNotEmpty)
+                    if (_error != null) ...[
+                      const SizedBox(height: 16),
                       Container(
                         padding: const EdgeInsets.all(12),
-                        margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
-                          color: Colors.red.withOpacity(0.1),
-                          border: Border.all(color: Colors.red),
-                          borderRadius: BorderRadius.circular(8),
+                          color: cs.errorContainer,
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.error_outline, color: Colors.red, size: 20),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                error,
-                                style: const TextStyle(color: Colors.red),
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: Row(children: [
+                          Icon(Icons.error_outline, color: cs.onErrorContainer),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(_error!, style: TextStyle(color: cs.onErrorContainer))),
+                        ]),
                       ),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: loading ? null : login,
-                        style: ElevatedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          backgroundColor: const Color(0xFF667eea),
-                        ),
-                        child: loading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                "Sign In",
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: _loading ? null : _submit,
+                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                      child: _loading
+                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                          : Text(_signup ? 'Create account' : 'Sign in'),
                     ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _loading ? null : () => setState(() => _signup = !_signup),
+                      child: Text(_signup ? 'Already have an account? Sign in' : 'New here? Create an account'),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text('or', style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant)),
+                      ),
+                      const Expanded(child: Divider()),
+                    ]),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _loading ? null : _offline,
+                      icon: const Icon(Icons.phone_android),
+                      label: const Text('Use on this phone only'),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    ),
+                    const SizedBox(height: 8),
+                    Text('You can connect an account later in Settings.',
+                        textAlign: TextAlign.center,
+                        style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                   ],
                 ),
               ),

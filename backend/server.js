@@ -74,8 +74,12 @@ app.get('/logs/:uid', async (req, res) => {
 
 app.post('/logs', async (req, res) => {
     try {
-        const { uid, event_name, details } = req.body;
-        const log = new Log({ uid, event_name, details, timestamp: new Date() });
+        const { uid, event_name, details, source } = req.body;
+        // Mobile clients queue events while offline, so keep their original
+        // time when it is a sane past date; otherwise use "now".
+        const sent = req.body.timestamp ? new Date(req.body.timestamp) : null;
+        const valid = sent && !isNaN(sent) && sent.getTime() <= Date.now() + 5 * 60000;
+        const log = new Log({ uid, event_name, details, source, timestamp: valid ? sent : new Date() });
         await log.save();
         res.json(log);
     } catch (e) {
