@@ -4,7 +4,7 @@ if (require("electron-squirrel-startup")) {
     process.exit(0);
 }
 
-const { app, BrowserWindow, ipcMain, autoUpdater, powerMonitor } = require("electron");
+const { app, BrowserWindow, ipcMain, autoUpdater, powerMonitor, session } = require("electron");
 
 // Disable Hardware Acceleration to prevent GPU crashes on startup
 app.disableHardwareAcceleration();
@@ -66,6 +66,9 @@ ipcMain.on("request-logout", () => {
     if (db) {
         db.clearSession();
     }
+    // Don't let the next account inherit this user's Devstree Google session.
+    session.fromPartition(DEVSTREE_PARTITION).clearStorageData()
+        .catch(err => console.error("Devstree storage clear failed:", err));
 
     if (mainWindow) {
         mainWindow.loadFile("login.html");
@@ -172,7 +175,208 @@ app.whenReady().then(() => {
     });
 
     ipcMain.on("restart-app", () => autoUpdater.quitAndInstall());
+
+    registerDevstreeIpc();
 });
+
+// ==================== DEVSTREE ATTENDANCE (Google sign-in) ====================
+// Devstree Resource Management only issues API tokens through its own
+// "Continue with Google" flow (POST /auth/google with a Google ID token minted
+// for *their* OAuth client). That client only trusts its own web origin, so we
+// open the real sign-in page in a dedicated window, let the user sign in with
+// their @devstree Google account, and read the resulting token from the page's
+// storage. API calls are then made from the main process with that token.
+const DEVSTREE_WEB = "https://resource-management.devstree.in";
+const DEVSTREE_API = "https://api-resource-management.devstree.in/api/v1";
+const DEVSTREE_PARTITION = "persist:devstree";
+const DEVSTREE_AUTH_KEY = "devstree-auth";
+// Google refuses sign-in from user agents that advertise "Electron".
+const CHROME_UA = () =>
+    `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`;
+
+let devstreeLoginWindow = null;
+
+// Runs inside the Devstree web page; returns what its auth store holds.
+const READ_DEVSTREE_AUTH = `(() => {
+    try {
+        const raw = localStorage.getItem('auth-storage');
+        const st = raw ? (JSON.parse(raw).state || {}) : {};
+        const u = st.user || {};
+        const inner = u.user || {};
+        const token = u.token || st.token || null;
+        if (!token || !st.isAuthenticated) return null;
+        return {
+            token,
+            employeeId: inner.id ?? u.user_id ?? u.id ?? null,
+            name: [inner.firstName || inner.first_name, inner.lastName || inner.last_name].filter(Boolean).join(' ') || inner.name || inner.fullName || null,
+            email: inner.email || u.email || null,
+            employeeCode: inner.employeeCode || inner.employee_code || null
+        };
+    } catch (e) { return null; }
+})()`;
+
+function getDevstreeAuth() {
+    return db ? db.getSession(DEVSTREE_AUTH_KEY) : null;
+}
+
+function devstreeLogin() {
+    if (devstreeLoginWindow && !devstreeLoginWindow.isDestroyed()) {
+        devstreeLoginWindow.focus();
+        return Promise.resolve({ success: false, error: "Sign-in window already open" });
+    }
+
+    const ses = session.fromPartition(DEVSTREE_PARTITION);
+    ses.setUserAgent(CHROME_UA());
+
+    return new Promise(resolve => {
+        let settled = false;
+        let poll = null;
+        const finish = result => {
+            if (settled) return;
+            settled = true;
+            clearInterval(poll);
+            if (devstreeLoginWindow && !devstreeLoginWindow.isDestroyed()) devstreeLoginWindow.close();
+            devstreeLoginWindow = null;
+            resolve(result);
+        };
+
+        devstreeLoginWindow = new BrowserWindow({
+            width: 520,
+            height: 720,
+            parent: mainWindow || undefined,
+            modal: false,
+            title: "Sign in to Devstree",
+            autoHideMenuBar: true,
+            webPreferences: { partition: DEVSTREE_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true }
+        });
+        const win = devstreeLoginWindow;
+
+        // Google's sign-in popup must stay in this session (same UA/cookies).
+        win.webContents.setWindowOpenHandler(({ url }) => {
+            const allowed = /^https:\/\/([a-z0-9-]+\.)*(google\.com|gstatic\.com|devstree\.in)\//i.test(url);
+            if (!allowed) return { action: "deny" };
+            return {
+                action: "allow",
+                overrideBrowserWindowOptions: {
+                    parent: win,
+                    width: 500,
+                    height: 650,
+                    autoHideMenuBar: true,
+                    webPreferences: { partition: DEVSTREE_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true }
+                }
+            };
+        });
+
+        win.on("closed", () => finish({ success: false, error: "Sign-in cancelled" }));
+
+        poll = setInterval(async () => {
+            if (win.isDestroyed()) return;
+            try {
+                const auth = await win.webContents.executeJavaScript(READ_DEVSTREE_AUTH, true);
+                if (auth && auth.token) {
+                    const saved = { ...auth, signedInAt: new Date().toISOString() };
+                    db.setSession(DEVSTREE_AUTH_KEY, saved);
+                    finish({ success: true, user: publicDevstreeUser(saved) });
+                }
+            } catch (_) { /* page navigating; try again next tick */ }
+        }, 1000);
+
+        win.loadURL(`${DEVSTREE_WEB}/sign-in`, { userAgent: CHROME_UA() })
+            .catch(err => finish({ success: false, error: "Could not open Devstree sign-in: " + err.message }));
+    });
+}
+
+function publicDevstreeUser(auth) {
+    if (!auth) return null;
+    const { token, ...rest } = auth; // never hand the token to the renderer
+    return rest;
+}
+
+async function devstreeLogout() {
+    db.setSession(DEVSTREE_AUTH_KEY, null);
+    try {
+        await session.fromPartition(DEVSTREE_PARTITION).clearStorageData();
+    } catch (e) {
+        console.error("Devstree storage clear failed:", e);
+    }
+    return { success: true };
+}
+
+// Authenticated GET against the Devstree API; unwraps { statusCode, message, data }.
+async function devstreeGet(pathname, query = {}) {
+    const auth = getDevstreeAuth();
+    if (!auth || !auth.token) return { success: false, status: 401, error: "Not signed in" };
+
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) {
+        if (v !== undefined && v !== null && v !== "") params.set(k, String(v));
+    }
+    const qs = params.toString();
+
+    try {
+        const res = await fetch(`${DEVSTREE_API}${pathname}${qs ? "?" + qs : ""}`, {
+            headers: { Authorization: `Bearer ${auth.token}`, Accept: "application/json" }
+        });
+        const body = await res.json().catch(() => null);
+        if (res.status === 401) {
+            // Token expired/revoked: force a fresh Google sign-in. The web
+            // page's storage still holds the dead token, so wipe it too or the
+            // next sign-in would capture it again instantly.
+            await devstreeLogout();
+            return { success: false, status: 401, error: "Session expired. Please sign in with Google again." };
+        }
+        if (!res.ok) {
+            const msg = body && (Array.isArray(body.messages) ? body.messages.join(", ") : (body.message || body.error));
+            return { success: false, status: res.status, error: msg || `HTTP ${res.status}` };
+        }
+        return { success: true, data: body && body.data !== undefined ? body.data : body };
+    } catch (e) {
+        return { success: false, status: 0, error: "Network error: " + e.message };
+    }
+}
+
+// target: undefined (signed-in user), an employee id, or { employeeId } / { search }.
+// The server only returns rows the caller's Devstree role is allowed to see.
+function devstreeFetchAttendance(date, target) {
+    const auth = getDevstreeAuth() || {};
+    const t = target && typeof target === "object" ? target : { employeeId: target };
+    if (t.search) return devstreeGet("/attendance/live", { date, search: t.search });
+    return devstreeGet("/attendance/live", { date, employeeId: t.employeeId || auth.employeeId });
+}
+
+function normalizeDevstreeEmployees(data) {
+    const raw = Array.isArray(data) ? data
+        : (data && Array.isArray(data.data) ? data.data
+        : (data && Array.isArray(data.rows) ? data.rows : []));
+    return raw.map(e => {
+        const emp = e.employee || {};
+        const id = emp.id ?? e.employeeId ?? e.id ?? null;
+        const code = e.employeeCode || emp.employeeCode || e.code || null;
+        const name = e.employeeName || e.fullName || e.name || emp.fullName || emp.name
+            || `${e.firstName || emp.firstName || ""} ${e.lastName || emp.lastName || ""}`.trim();
+        return { id, code, name: name || code || String(id), email: e.email || emp.email || null };
+    }).filter(e => e.id != null || e.code);
+}
+
+// Admin picker list first (has ids); if the role can't use it, fall back to
+// /attendance/employees (name + code only, scoped to what the role may see).
+async function devstreeFetchEmployees() {
+    let res = await devstreeGet("/attendance/punchin-employees");
+    if (!res.success && res.status === 403) res = await devstreeGet("/attendance/employees");
+    if (!res.success) return res;
+    return { success: true, data: normalizeDevstreeEmployees(res.data) };
+}
+
+function registerDevstreeIpc() {
+    ipcMain.handle("devstree-status", () => {
+        const auth = getDevstreeAuth();
+        return auth && auth.token ? { signedIn: true, user: publicDevstreeUser(auth) } : { signedIn: false };
+    });
+    ipcMain.handle("devstree-login", () => devstreeLogin());
+    ipcMain.handle("devstree-logout", () => devstreeLogout());
+    ipcMain.handle("devstree-attendance", (_, date, target) => devstreeFetchAttendance(date, target));
+    ipcMain.handle("devstree-employees", () => devstreeFetchEmployees());
+}
 
 
 app.on("window-all-closed", () => {

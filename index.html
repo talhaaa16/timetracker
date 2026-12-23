@@ -459,7 +459,8 @@
         <div class="nav-icon" onclick="openCommandPalette()" title="Command Palette (Ctrl+K)"><i class="fa-solid fa-terminal"></i></div>
         <div class="nav-icon" data-view="mewurk" onclick="switchView('mewurk')" title="Mewurk HRMS (Ctrl+7)"><i class="fa-solid fa-building"></i>
         </div>
-        <div class="nav-icon" data-view="settings" onclick="switchView('settings')" title="Settings (Ctrl+8)"><i class="fa-solid fa-cog"></i></div>
+        <div class="nav-icon" data-view="devstree" onclick="switchView('devstree')" title="Devstree Attendance (Ctrl+8)"><i class="fa-solid fa-fingerprint"></i></div>
+        <div class="nav-icon" data-view="settings" onclick="switchView('settings')" title="Settings (Ctrl+9)"><i class="fa-solid fa-cog"></i></div>
     </div>
 
     <div class="content-area">
@@ -731,7 +732,7 @@
                 <div class="timer-label"><i class="fa-solid fa-keyboard"></i> Keyboard Shortcuts</div>
                 <div class="shortcut-list">
                     <div><kbd>Ctrl</kbd>+<kbd>K</kbd><span>Command palette</span></div>
-                    <div><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>8</kbd><span>Switch views</span></div>
+                    <div><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>9</kbd><span>Switch views</span></div>
                     <div><kbd>Ctrl</kbd>+<kbd>B</kbd><span>Take / end break</span></div>
                     <div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd><span>Start / pause focus</span></div>
                     <div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd><span>Sync punch-in from Mewurk</span></div>
@@ -946,6 +947,62 @@
                         </div>
                         <div id="mewurk-leave-history-container">
                             <div style="text-align: center; padding: 40px; color: var(--text-secondary);">Loading leave history...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Devstree Attendance View (Google sign-in only) -->
+        <div id="view-devstree" class="view-section">
+            <div class="ds-wrap">
+                <!-- Signed out -->
+                <div id="ds-login-view" class="ds-login">
+                    <div class="ds-login-card">
+                        <div class="ds-logo"><i class="fa-solid fa-fingerprint"></i></div>
+                        <h2>Devstree Attendance</h2>
+                        <p>Your face-attendance punches from Devstree Resource Management. Sign in with your <b>@devstree.in</b> / <b>@devstree.com</b> Google account.</p>
+                        <div id="ds-login-error" class="ds-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></div>
+                        <button id="ds-login-btn" class="ds-google-btn" onclick="dsLogin()">
+                            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+                            <span>Continue with Google</span>
+                        </button>
+                        <div class="ds-hint">A Devstree sign-in window will open. Close it to cancel.</div>
+                    </div>
+                </div>
+
+                <!-- Signed in -->
+                <div id="ds-dashboard-view" style="display:none;">
+                    <div class="ds-header">
+                        <div class="header-title" style="margin-bottom:0;"><i class="fa-solid fa-fingerprint"></i> Devstree Attendance</div>
+                        <div class="ds-actions">
+                            <input type="date" id="ds-date" class="tt-input" onchange="dsSetDate(this.value)">
+                            <button id="ds-today-btn" class="btn btn-outline ds-small-btn" style="display:none;" onclick="dsSetDate(null)">Today</button>
+                            <button class="btn btn-outline ds-small-btn" onclick="dsRefresh()" title="Refresh"><i class="fa-solid fa-rotate" id="ds-refresh-icon"></i></button>
+                            <button class="btn btn-danger ds-small-btn" onclick="dsLogout()" title="Sign out"><i class="fa-solid fa-sign-out-alt"></i></button>
+                        </div>
+                    </div>
+                    <div id="ds-user-line" class="ds-user-line"></div>
+                    <div class="ds-search">
+                        <div class="ds-search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="ds-search-input" placeholder="Search employee by name or code…" autocomplete="off"
+                                oninput="dsOnSearchInput()" onfocus="dsOnSearchInput()" onkeydown="dsOnSearchKey(event)">
+                            <div id="ds-search-dropdown" class="ds-dropdown" style="display:none;"></div>
+                        </div>
+                        <div id="ds-viewing" class="ds-viewing" style="display:none;"></div>
+                    </div>
+                    <div id="ds-error" class="ds-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></div>
+
+                    <div id="ds-stats" class="ds-stats"></div>
+
+                    <div class="card">
+                        <div class="ds-card-head">
+                            <h3 id="ds-day-title">Today's Punches</h3>
+                            <span id="ds-updated" class="ds-muted"></span>
+                        </div>
+                        <div id="ds-timeline">
+                            <div class="ds-empty">Loading attendance…</div>
                         </div>
                     </div>
                 </div>
@@ -3155,6 +3212,7 @@
         }
     </script>
     <script src="features.js"></script>
+    <script src="devstree.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

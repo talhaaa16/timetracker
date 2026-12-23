@@ -178,6 +178,7 @@ function onViewChanged(view) {
     if (view === 'focus') renderFocus();
     if (view === 'insights') renderInsights();
     if (view === 'settings') ttSyncPrefInputs();
+    if (view === 'devstree' && typeof dsOnShow === 'function') dsOnShow();
 }
 
 // ---------------------------------------------------------------------------
@@ -960,7 +961,7 @@ async function importBackup(input) {
 // ---------------------------------------------------------------------------
 // Feature: Command palette + keyboard shortcuts
 // ---------------------------------------------------------------------------
-const TT_VIEW_ORDER = ['dashboard', 'scratchpad', 'logs', 'tasks', 'focus', 'insights', 'mewurk', 'settings'];
+const TT_VIEW_ORDER = ['dashboard', 'scratchpad', 'logs', 'tasks', 'focus', 'insights', 'mewurk', 'devstree', 'settings'];
 
 function ttQuickBreak() {
     if (!state.isActive || state.isEnded) {
@@ -993,7 +994,8 @@ const TT_COMMANDS = [
     { label: 'Go to Focus Timer', icon: 'fa-hourglass-half', hint: 'Ctrl+5', run: () => switchView('focus') },
     { label: 'Go to Insights', icon: 'fa-chart-column', hint: 'Ctrl+6', run: () => switchView('insights') },
     { label: 'Go to Mewurk HRMS', icon: 'fa-building', hint: 'Ctrl+7', run: () => switchView('mewurk') },
-    { label: 'Go to Settings', icon: 'fa-cog', hint: 'Ctrl+8', run: () => switchView('settings') },
+    { label: 'Go to Devstree Attendance', icon: 'fa-fingerprint', hint: 'Ctrl+8', run: () => switchView('devstree') },
+    { label: 'Go to Settings', icon: 'fa-cog', hint: 'Ctrl+9', run: () => switchView('settings') },
     { label: 'Take / end break', icon: 'fa-mug-hot', hint: 'Ctrl+B', run: ttQuickBreak },
     { label: 'Sync punch-in from Mewurk', icon: 'fa-rotate', hint: 'Ctrl+Shift+S', run: () => syncPunchInFromMewurk() },
     { label: 'Edit punch-in time', icon: 'fa-pencil', run: () => editPunchInTime() },
@@ -1120,7 +1122,7 @@ document.addEventListener('keydown', (e) => {
 
     const typing = e.target && e.target.matches && e.target.matches('input, textarea, [contenteditable="true"]');
 
-    if (!e.shiftKey && /^[1-8]$/.test(e.key)) {
+    if (!e.shiftKey && /^[1-9]$/.test(e.key)) {
         e.preventDefault();
         switchView(TT_VIEW_ORDER[Number(e.key) - 1]);
     } else if (!e.shiftKey && key === 'b' && !typing) {
