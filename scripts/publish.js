@@ -47,10 +47,20 @@ const forge = (args) => {
     if (r.status !== 0) fail(`electron-forge ${args.join(" ")} failed`);
 };
 
-// ---- 3. Build, verify, publish ----
-forge(["publish", "--dry-run"]);
+// Optional target arch, e.g. `npm run publish -- --arch=x64` (used by CI to
+// build Intel Macs on Apple Silicon runners). Defaults to this machine's arch.
+const archArg = process.argv.slice(2).find(a => /^--arch=/.test(a));
+const arch = archArg ? archArg.split("=")[1] : process.arch;
+const archArgs = archArg ? [archArg] : [];
 
-const asarPath = path.join(root, "out", `${pkg.name}-${process.platform}-${process.arch}`, "resources", "app.asar");
+// ---- 3. Build, verify, publish ----
+forge(["publish", "--dry-run", ...archArgs]);
+
+const outDir = path.join(root, "out", `${pkg.name}-${process.platform}-${arch}`);
+const asarPath = process.platform === "darwin"
+    ? path.join(outDir, `${pkg.productName || pkg.name}.app`, "Contents", "Resources", "app.asar")
+    : path.join(outDir, "resources", "app.asar");
+if (!fs.existsSync(asarPath)) fail(`Built package not found at ${asarPath}`);
 const entries = require("@electron/asar").listPackage(asarPath).map(p => p.replace(/\\/g, "/"));
 const leaked = entries.filter(p => /^\/\.env/i.test(p) || /^\/backend\//.test(p));
 if (leaked.length) fail(`Refusing to publish — secret files are inside the package: ${leaked.join(", ")}`);

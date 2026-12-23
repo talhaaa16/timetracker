@@ -1,0 +1,89 @@
+# Builds the desktop app on Windows, macOS (Apple Silicon + Intel) and Linux.
+#
+# Run it from GitHub → Actions → "Build desktop app" → Run workflow.
+#   publish = false : build only; installers are attached to the run as artifacts.
+#   publish = true  : build, verify, and upload to the draft GitHub release for
+#                     the version in package.json (same as `npm run publish`).
+#
+# Requires the repository secret APP_CONFIG_JSON = contents of app-config.json
+# (the restricted MongoDB URL that ships inside the app).
+name: Build desktop app
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload to the draft GitHub release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      # Publishing jobs share one draft release; run them one at a time so they
+      # don't race and create duplicate drafts.
+      max-parallel: ${{ inputs.publish && 1 || 4 }}
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            arch: x64
+          - name: macOS Apple Silicon
+            os: macos-latest
+            arch: arm64
+          - name: macOS Intel
+            os: macos-latest
+            arch: x64
+          - name: Linux x64
+            os: ubuntu-latest
+            arch: x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot dpkg
+
+      - name: Write app-config.json
+        shell: bash
+        env:
+          APP_CONFIG_JSON: ${{ secrets.APP_CONFIG_JSON }}
+        run: |
+          if [ -z "$APP_CONFIG_JSON" ]; then
+            echo "::error::Repository secret APP_CONFIG_JSON is not set (contents of app-config.json)."
+            exit 1
+          fi
+          printf '%s' "$APP_CONFIG_JSON" > app-config.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build only
+        if: ${{ !inputs.publish }}
+        run: npx electron-forge make --arch=${{ matrix.arch }}
+
+      - name: Build and publish to draft release
+        if: ${{ inputs.publish }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/publish.js --arch=${{ matrix.arch }}
+
+      - name: Upload installers
+        if: ${{ !inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: timetracker-${{ runner.os }}-${{ matrix.arch }}
+          path: out/make/**
+          if-no-files-found: error

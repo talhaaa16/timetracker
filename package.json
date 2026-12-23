@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@electron-forge/cli": "^7.11.1",
+    "@electron-forge/maker-deb": "^7.11.1",
     "@electron-forge/maker-squirrel": "^7.11.1",
     "@electron-forge/maker-zip": "^7.11.1",
     "@electron-forge/publisher-github": "^7.11.1",
@@ -56,6 +57,9 @@
       "makers": [
         {
           "name": "@electron-forge/maker-squirrel",
+          "platforms": [
+            "win32"
+          ],
           "config": {
             "name": "timetracker"
           }
@@ -63,8 +67,28 @@
         {
           "name": "@electron-forge/maker-zip",
           "platforms": [
-            "win32"
+            "win32",
+            "darwin",
+            "linux"
           ]
+        },
+        {
+          "name": "@electron-forge/maker-deb",
+          "platforms": [
+            "linux"
+          ],
+          "config": {
+            "options": {
+              "maintainer": "Talha",
+              "homepage": "https://github.com/talhaaa16/timetracker",
+              "categories": [
+                "Office",
+                "Utility"
+              ],
+              "productName": "Timetracker",
+              "genericName": "Time Tracker"
+            }
+          }
         }
       ],
       "publishers": [

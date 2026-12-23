@@ -75,7 +75,11 @@ ipcMain.on("request-logout", () => {
     }
 });
 
-if (app.isPackaged) {
+// Auto-update is Windows-only: Linux has no built-in updater and macOS
+// (Squirrel.Mac) refuses updates for apps that aren't code-signed, which would
+// leave users stuck on the update screen. Mac/Linux users update by
+// downloading the new release.
+if (app.isPackaged && process.platform === "win32") {
     const server = "https://update.electronjs.org";
     const feed = `${server}/talhaaa16/timetracker/${process.platform}-${process.arch}/${app.getVersion()}`;
 
@@ -174,7 +178,9 @@ app.whenReady().then(() => {
         return mainWindow.isAlwaysOnTop();
     });
 
-    ipcMain.on("restart-app", () => autoUpdater.quitAndInstall());
+    ipcMain.on("restart-app", () => {
+        if (process.platform === "win32") autoUpdater.quitAndInstall();
+    });
 
     registerDevstreeIpc();
 });
@@ -382,5 +388,13 @@ function registerDevstreeIpc() {
 app.on("window-all-closed", () => {
     if (process.platform !== "darwin") {
         app.quit();
+    }
+});
+
+// macOS: clicking the Dock icon with no open windows reopens the app window.
+app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length === 0 && db) {
+        currentUser = null;
+        createWindow();
     }
 });
