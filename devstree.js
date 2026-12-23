@@ -135,8 +135,10 @@ async function dsLogin() {
         dsState.user = res.user;
         dsState.date = null;
         dsRenderShell();
-        showToast('✓ Signed in to Devstree');
+        showToast('✓ Signed in to Devstree — your timer now follows your Devstree punches');
         dsLoad();
+        updateUIState();
+        dsStartDashboardSync();
     } catch (e) {
         dsShowError('ds-login-error', e.message);
     } finally {
@@ -148,10 +150,12 @@ async function dsLogin() {
 async function dsLogout() {
     if (!confirm('Sign out of Devstree Attendance?')) return;
     clearTimeout(dsState.timer);
+    clearInterval(dsDashTimer);
     await dsApi.invoke('devstree-logout');
     dsState = { ...dsState, signedIn: false, user: null, lastData: null, date: null, viewing: null, employees: null, employeesError: null };
     document.getElementById('ds-search-input').value = '';
     dsRenderShell();
+    updateUIState();
     showToast('Signed out of Devstree');
 }
 
@@ -183,7 +187,9 @@ async function dsLoad(silent = false) {
             if (res.status === 401) {
                 dsState.signedIn = false;
                 dsState.user = null;
+                clearInterval(dsDashTimer);
                 dsRenderShell();
+                updateUIState();
                 dsShowError('ds-login-error', res.error);
                 return;
             }
@@ -465,3 +471,188 @@ function dsRenderViewing() {
 document.addEventListener('blur', ev => {
     if (ev.target && ev.target.id === 'ds-search-input') setTimeout(dsCloseDropdown, 120);
 }, true);
+
+// ===========================================================================
+// Dashboard sync: when signed in to Devstree, the main timer (punch-in time,
+// breaks, On Break / Working status) follows your Devstree face punches.
+// Devstree takes priority over Mewurk; Mewurk is only used when Devstree is
+// not signed in.
+// ===========================================================================
+const DS_DASH_SYNC_MS = 45 * 1000;
+const DS_AWAY_EVENTS = new Set(['OUT', 'BREAK_START']);
+let dsDashSyncing = false;
+let dsDashLastSig = null;
+let dsDashTimer = null;
+
+// 'devstree' | 'mewurk' | null — which attendance system drives the dashboard.
+function getAttendanceSource() {
+    if (dsState.signedIn) return 'devstree';
+    if (typeof mewurkData !== 'undefined' && mewurkData && mewurkData.isLoggedIn) return 'mewurk';
+    return null;
+}
+
+function getAttendanceSourceLabel() {
+    const s = getAttendanceSource();
+    return s === 'devstree' ? 'Devstree' : s === 'mewurk' ? 'Mewurk' : null;
+}
+
+// The signed-in user's own row, regardless of who the Devstree tab is viewing.
+function dsPickSelfRow(data) {
+    const rows = (data && Array.isArray(data.rows)) ? data.rows : [];
+    const u = dsState.user || {};
+    return rows.find(r => u.employeeId != null && String(r.employeeId) === String(u.employeeId))
+        || rows.find(r => u.employeeCode && String(r.employeeCode) === String(u.employeeCode))
+        || (rows.length === 1 ? rows[0] : null);
+}
+
+function dsFmtClock(d) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+async function dsSyncDashboard({ manual = false } = {}) {
+    if (!dsState.signedIn) {
+        if (manual) { showToast('Sign in to Devstree first'); switchView('devstree'); }
+        return;
+    }
+    if (dsDashSyncing) return;
+    if (state.isActive && state.isEnded) {
+        if (manual) showToast('Day already ended');
+        return;
+    }
+    dsDashSyncing = true;
+    const icon = document.getElementById('sync-punch-icon');
+    if (manual && icon) icon.classList.add('fa-spin');
+
+    try {
+        const res = await dsApi.invoke('devstree-attendance', dsTodayKey());
+        if (!res.success) {
+            if (res.status === 401) {
+                dsState.signedIn = false;
+                dsState.user = null;
+                clearInterval(dsDashTimer);
+                dsRenderShell();
+                updateUIState();
+                showToast('Devstree session expired — sign in again to keep syncing');
+            } else if (manual) {
+                showToast('Devstree sync failed: ' + (res.error || 'unknown error'));
+            }
+            return;
+        }
+
+        const row = dsPickSelfRow(res.data);
+        const today = new Date().toDateString();
+        const punches = (row && Array.isArray(row.punches) ? row.punches : [])
+            .map(p => ({ type: p.eventType, at: new Date(p.eventTime) }))
+            .filter(p => !isNaN(p.at) && p.at.toDateString() === today)
+            .sort((a, b) => a.at - b.at);
+
+        const firstInPunch = punches.find(p => p.type === 'IN');
+        const firstIn = row && row.firstIn ? new Date(row.firstIn) : (firstInPunch ? firstInPunch.at : null);
+        if (!firstIn || isNaN(firstIn) || firstIn.toDateString() !== today) {
+            if (manual) showToast('No Devstree punch-in yet today');
+            return;
+        }
+
+        const sig = firstIn.getTime() + '|' + punches.map(p => p.type + p.at.getTime()).join(',');
+        if (!manual && state.isActive && sig === dsDashLastSig) return; // nothing new
+        dsDashLastSig = sig;
+
+        // 1. No session yet → start one from the real punch-in, using the
+        //    shift length Devstree reports (falls back to a full 8h 15m day).
+        let started = false;
+        if (!state.isActive) {
+            const hours = row.requiredMinutes > 0 ? row.requiredMinutes / 60 : 8.25;
+            state = {
+                isActive: true,
+                requiredHours: hours,
+                punchInTime: firstIn,
+                punchInSource: 'devstree',
+                breakActive: false,
+                lastBreakStartTime: null,
+                totalBreakTaken: 0,
+                isEnded: false
+            };
+            started = true;
+            logEvent('PUNCH_IN', `(Devstree) Punched in at ${dsFmtClock(firstIn)} · Shift: ${+hours.toFixed(2)}h`);
+        }
+
+        // 2. Punch-in time (a manual edit wins until you press sync yourself).
+        const prevIn = state.punchInTime instanceof Date ? state.punchInTime : new Date(state.punchInTime);
+        if (!started && (manual || state.punchInSource !== 'manual') && prevIn.getTime() !== firstIn.getTime()) {
+            state.punchInTime = firstIn;
+            state.punchInSource = 'devstree';
+            logEvent('SYNC_TIME', `Punch-in synced from Devstree: ${dsFmtClock(firstIn)} (was ${dsFmtClock(prevIn)})`);
+        } else if (!started && manual) {
+            state.punchInSource = 'devstree';
+        }
+
+        // 3. Breaks = time between an OUT/BREAK_START and the next IN/BREAK_END.
+        let completedBreakMs = 0;
+        let awayStart = null;
+        for (const p of punches) {
+            if (p.at < firstIn) continue;
+            if (DS_AWAY_EVENTS.has(p.type)) {
+                if (!awayStart) awayStart = p.at;
+            } else if (awayStart) {
+                completedBreakMs += p.at - awayStart;
+                awayStart = null;
+            }
+        }
+        const onBreak = !!awayStart;
+        if (onBreak !== !!state.breakActive && !started) {
+            if (onBreak) {
+                logEvent('OUT', `(Devstree) Punched OUT at ${dsFmtClock(awayStart)}`);
+                showToast(`Break started: ${dsFmtClock(awayStart)}`);
+            } else {
+                const last = punches[punches.length - 1];
+                logEvent('IN', `(Devstree) Punched IN at ${dsFmtClock(last.at)}`);
+                showToast(`Back to work: ${dsFmtClock(last.at)}`);
+            }
+        }
+        state.totalBreakTaken = completedBreakMs; // the open break is added live by getSessionMetrics
+        state.breakActive = onBreak;
+        state.lastBreakStartTime = onBreak ? awayStart : null;
+
+        saveState();
+        if (started) {
+            showDashboard();
+            showToast(`Session started from Devstree punch-in: ${dsFmtClock(firstIn)}`);
+        } else {
+            renderPunchIn();
+            updateUIState();
+            updateDashboard();
+        }
+        if (manual) {
+            showToast(`Synced with Devstree · in ${dsFmtClock(firstIn)} · break ${dsMins(
+                (completedBreakMs + (onBreak ? Math.max(0, Date.now() - awayStart) : 0)) / 60000)}`);
+        }
+    } catch (e) {
+        console.error('Devstree dashboard sync failed:', e);
+        if (manual) showToast('Devstree sync failed. Try again.');
+    } finally {
+        dsDashSyncing = false;
+        if (icon) icon.classList.remove('fa-spin');
+    }
+}
+
+function dsStartDashboardSync() {
+    clearInterval(dsDashTimer);
+    dsDashLastSig = null;
+    if (!dsState.signedIn) return;
+    dsSyncDashboard();
+    dsDashTimer = setInterval(() => dsSyncDashboard(), DS_DASH_SYNC_MS);
+}
+
+// Called by index.html once the saved session state has been restored, so an
+// auto-started session can never clobber (or duplicate) the restored one.
+async function dsBoot() {
+    try {
+        const st = await dsApi.invoke('devstree-status');
+        dsState.signedIn = !!st.signedIn;
+        dsState.user = st.user || null;
+    } catch (e) {
+        dsState.signedIn = false;
+    }
+    updateUIState();
+    dsStartDashboardSync();
+}

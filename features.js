@@ -257,8 +257,8 @@ async function ttCheckIdle() {
             ttIdle = null;
             if (state.breakActive || state.isEnded || awayMs < 60000) return;
 
-            if (mewurkData && mewurkData.isLoggedIn) {
-                showToast(`Welcome back! Away ~${formatDurationShort(awayMs)} — breaks follow your Mewurk punches.`);
+            if (getAttendanceSource()) {
+                showToast(`Welcome back! Away ~${formatDurationShort(awayMs)} — breaks follow your ${getAttendanceSourceLabel()} punches.`);
                 return;
             }
             const ok = await ttConfirm({
@@ -968,8 +968,8 @@ function ttQuickBreak() {
         showToast('No active session');
         return;
     }
-    if (mewurkData && mewurkData.isLoggedIn) {
-        showToast('Breaks are synced from your Mewurk punches');
+    if (getAttendanceSource()) {
+        showToast(`Breaks are synced from your ${getAttendanceSourceLabel()} punches`);
         return;
     }
     toggleBreak();
@@ -997,7 +997,7 @@ const TT_COMMANDS = [
     { label: 'Go to Devstree Attendance', icon: 'fa-fingerprint', hint: 'Ctrl+8', run: () => switchView('devstree') },
     { label: 'Go to Settings', icon: 'fa-cog', hint: 'Ctrl+9', run: () => switchView('settings') },
     { label: 'Take / end break', icon: 'fa-mug-hot', hint: 'Ctrl+B', run: ttQuickBreak },
-    { label: 'Sync punch-in from Mewurk', icon: 'fa-rotate', hint: 'Ctrl+Shift+S', run: () => syncPunchInFromMewurk() },
+    { label: 'Sync punch-in & breaks (Devstree / Mewurk)', icon: 'fa-rotate', hint: 'Ctrl+Shift+S', run: () => syncPunchInFromMewurk() },
     { label: 'Edit punch-in time', icon: 'fa-pencil', run: () => editPunchInTime() },
     { label: 'New task', icon: 'fa-plus', hint: 'Ctrl+N', run: ttFocusTaskInput },
     { label: 'Pause running task', icon: 'fa-pause', run: pauseRunningTask },

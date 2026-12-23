@@ -543,7 +543,7 @@
                                 style="cursor: pointer; font-size: 11px; color: var(--accent-color); opacity: 0.7;"
                                 title="Edit punch-in time"></i>
                             <button id="sync-punch-btn" class="mini-pill" onclick="syncPunchInFromMewurk()"
-                                title="Sync exact punch-in time from Mewurk (first IN today)"><i id="sync-punch-icon"
+                                title="Sync punch-in time from Devstree / Mewurk (first IN today)"><i id="sync-punch-icon"
                                     class="fa-solid fa-rotate"></i> Sync</button>
                         </div>
                         <div id="punch-in-source" style="font-size:10px; margin-top:3px; display:none;"></div>
@@ -735,7 +735,7 @@
                     <div><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>9</kbd><span>Switch views</span></div>
                     <div><kbd>Ctrl</kbd>+<kbd>B</kbd><span>Take / end break</span></div>
                     <div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd><span>Start / pause focus</span></div>
-                    <div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd><span>Sync punch-in from Mewurk</span></div>
+                    <div><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd><span>Sync punch-in &amp; breaks (Devstree / Mewurk)</span></div>
                     <div><kbd>Ctrl</kbd>+<kbd>N</kbd><span>New task</span></div>
                 </div>
             </div>
@@ -754,7 +754,7 @@
             <div class="card">
                 <div class="timer-label">About</div>
                 <div style="margin-top:10px; font-size:13px; color:var(--text-secondary);">
-                    <p><strong>Timetracker Dev Edition</strong> v1.0.15</p>
+                    <p><strong>Timetracker Dev Edition</strong> v1.0.17</p>
                     <p style="margin-top:5px; color:var(--accent-color);">Built by Talha Shaikh</p>
                 </div>
             </div>
@@ -1077,7 +1077,7 @@
         </div>
         <div id="toast" class="toast">Action Completed</div>
         <div class="status-bar"><span id="status-bar-msg">Ready</span><span><i class="fa-brands fa-electron"></i>
-                Timetracker v1.0.15</span></div>
+                Timetracker v1.0.17</span></div>
     </div>
 
     <script>
@@ -1132,6 +1132,9 @@
             }
 
             refreshLogs();
+
+            // Devstree face attendance drives the timer when signed in.
+            if (typeof dsBoot === 'function') dsBoot();
 
             // Auto-sync every 20 mins
             setInterval(() => manualSync(true), 20 * 60 * 1000);
@@ -1214,7 +1217,10 @@
             document.getElementById('punch-in-time').innerText = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             const src = document.getElementById('punch-in-source');
             if (src) {
-                if (state.punchInSource === 'mewurk') {
+                if (state.punchInSource === 'devstree') {
+                    src.innerHTML = '<i class="fa-solid fa-circle-check" style="color: var(--success-color);"></i> Synced with Devstree';
+                    src.style.display = 'block';
+                } else if (state.punchInSource === 'mewurk') {
                     src.innerHTML = '<i class="fa-solid fa-circle-check" style="color: var(--success-color);"></i> Synced with Mewurk';
                     src.style.display = 'block';
                 } else if (state.punchInSource === 'manual') {
@@ -1554,14 +1560,19 @@
             const status = document.getElementById('status-text');
             const editBtn = document.querySelector('.fa-pencil[onclick="editBreakTime()"]');
             const syncPunchBtn = document.getElementById('sync-punch-btn');
+            // Devstree (if signed in) or Mewurk drives punch-in and breaks.
+            const sourceLabel = typeof getAttendanceSourceLabel === 'function'
+                ? getAttendanceSourceLabel()
+                : (mewurkData.isLoggedIn ? 'Mewurk' : null);
+            const synced = !!sourceLabel;
             if (syncPunchBtn) {
-                syncPunchBtn.classList.toggle('muted', !mewurkData.isLoggedIn);
-                syncPunchBtn.title = mewurkData.isLoggedIn
-                    ? 'Sync exact punch-in time from Mewurk (first IN today)'
-                    : 'Login to Mewurk to sync your punch-in time';
+                syncPunchBtn.classList.toggle('muted', !synced);
+                syncPunchBtn.title = synced
+                    ? `Sync punch-in and breaks from ${sourceLabel} (first IN today)`
+                    : 'Sign in to Devstree (or Mewurk) to sync your punch-in time';
             }
 
-            if (mewurkData.isLoggedIn) {
+            if (synced) {
                 btn.disabled = true;
                 btn.style.opacity = "0.6";
                 btn.style.cursor = "not-allowed";
@@ -1574,12 +1585,12 @@
             }
 
             if (state.breakActive) {
-                btn.innerHTML = mewurkData.isLoggedIn ? '<i class="fa-solid fa-sync fa-spin"></i> Syncing Break...' : '<i class="fa-solid fa-play"></i> Resume Work';
-                btn.className = mewurkData.isLoggedIn ? 'btn btn-outline' : 'btn btn-success';
+                btn.innerHTML = synced ? `<i class="fa-solid fa-mug-hot"></i> On Break (${sourceLabel})` : '<i class="fa-solid fa-play"></i> Resume Work';
+                btn.className = synced ? 'btn btn-outline' : 'btn btn-success';
                 status.innerText = "On Break";
                 status.style.color = "var(--danger-color)";
             } else {
-                btn.innerHTML = mewurkData.isLoggedIn ? '<i class="fa-solid fa-check-circle"></i> Mewurk Active' : '<i class="fa-solid fa-mug-hot"></i> Take Break';
+                btn.innerHTML = synced ? `<i class="fa-solid fa-check-circle"></i> ${sourceLabel} Active` : '<i class="fa-solid fa-mug-hot"></i> Take Break';
                 btn.className = 'btn btn-outline';
                 status.innerText = "Working";
                 status.style.color = "var(--success-color)";
@@ -1967,6 +1978,9 @@
         // ---- Sync session start with today's first Mewurk punch-in (exact h:m:s) ----
         let isPunchSyncing = false;
         async function syncPunchInFromMewurk(silent = false) {
+            if (typeof getAttendanceSource === 'function' && getAttendanceSource() === 'devstree') {
+                return dsSyncDashboard({ manual: !silent });
+            }
             if (!state.isActive) {
                 if (!silent) showToast("No active session to sync");
                 return;
@@ -2300,7 +2314,8 @@
 
             // 🔄 EXCLUSIVE SYNC: Overwrite desktop total break with exact Mewurk calculation
             // This ensures manual dashboard timer matches Mewurk's "spent" break perfectly
-            if (mewurkData.isLoggedIn && state.isActive && !isMewurkSearching) {
+            const mewurkDrivesTimer = typeof getAttendanceSource !== 'function' || getAttendanceSource() === 'mewurk';
+            if (mewurkDrivesTimer && mewurkData.isLoggedIn && state.isActive && !isMewurkSearching) {
                 state.totalBreakTaken = totalBreakMs;
             }
 
@@ -2371,7 +2386,7 @@
             }
 
             // Match Desktop Break Status with Mewurk (Automated)
-            if (mewurkData.isLoggedIn && !isMewurkSearching && state.isActive && !state.isEnded) {
+            if (mewurkDrivesTimer && mewurkData.isLoggedIn && !isMewurkSearching && state.isActive && !state.isEnded) {
                 const currentMewurkOut = !!lastOutTime;
                 const mewurkLogTime = currentMewurkOut ? lastOutTime : lastInTime;
 
