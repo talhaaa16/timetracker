@@ -505,6 +505,12 @@ function dsPickSelfRow(data) {
         || (rows.length === 1 ? rows[0] : null);
 }
 
+function dsIsToday(d) {
+    if (!d) return false;
+    const t = d instanceof Date ? d : new Date(d);
+    return !isNaN(t) && t.toDateString() === new Date().toDateString();
+}
+
 function dsFmtClock(d) {
     return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
@@ -515,7 +521,9 @@ async function dsSyncDashboard({ manual = false } = {}) {
         return;
     }
     if (dsDashSyncing) return;
-    if (state.isActive && state.isEnded) {
+    // Only today's ended session blocks syncing; yesterday's (app left open
+    // overnight) is replaced by a fresh session below.
+    if (state.isActive && state.isEnded && dsIsToday(state.punchInTime)) {
         if (manual) showToast('Day already ended');
         return;
     }
@@ -556,6 +564,12 @@ async function dsSyncDashboard({ manual = false } = {}) {
         const sig = firstIn.getTime() + '|' + punches.map(p => p.type + p.at.getTime()).join(',');
         if (!manual && state.isActive && sig === dsDashLastSig) return; // nothing new
         dsDashLastSig = sig;
+
+        // A session left over from a previous day (ended or not) doesn't carry over.
+        if (state.isActive && !dsIsToday(state.punchInTime)) {
+            state = { isActive: false };
+            dsDashLastSig = null;
+        }
 
         // 1. No session yet → start one from the real punch-in, using the
         //    shift length Devstree reports (falls back to a full 8h 15m day).

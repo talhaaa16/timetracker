@@ -1,4 +1,6 @@
-# Builds the desktop app on Windows, macOS (Apple Silicon + Intel) and Linux.
+# Builds the desktop app on Windows and Linux. (macOS was removed: not needed,
+# and GitHub's macOS runners often stall on capacity. Re-add a matrix entry
+# with os: macos-latest, arch: arm64 / x64 to build it again.)
 #
 # Run it from GitHub → Actions → "Build desktop app" → Run workflow.
 #   publish = false : build only; installers are attached to the run as artifacts.
@@ -28,17 +30,11 @@ jobs:
       fail-fast: false
       # Publishing jobs share one draft release; run them one at a time so they
       # don't race and create duplicate drafts.
-      max-parallel: ${{ inputs.publish && 1 || 4 }}
+      max-parallel: ${{ inputs.publish && 1 || 2 }}
       matrix:
         include:
           - name: Windows x64
             os: windows-latest
-            arch: x64
-          - name: macOS Apple Silicon
-            os: macos-latest
-            arch: arm64
-          - name: macOS Intel
-            os: macos-latest
             arch: x64
           - name: Linux x64
             os: ubuntu-latest

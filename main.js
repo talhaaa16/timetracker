@@ -54,17 +54,41 @@ function createWindow() {
         }
     });
 
-    mainWindow.loadFile("login.html");
+    // Stay signed in across restarts and days: reopen the dashboard for the
+    // remembered account; only show the login screen after an explicit logout.
+    mainWindow.loadFile(restoreSavedLogin() ? "index.html" : "login.html");
     mainWindow.setMenu(null);
 }
 
+// The signed-in Timetracker account is remembered in the local session table
+// (profile only, never the password). "Logout" clears it via db.clearSession().
+const AUTH_USER_KEY = "auth-user";
 
+function restoreSavedLogin() {
+    try {
+        const saved = db && db.getSession(AUTH_USER_KEY);
+        if (saved && saved.uid) {
+            currentUser = saved;
+            console.log("Restored saved login for:", saved.email);
+            return true;
+        }
+    } catch (e) {
+        console.error("Could not restore saved login:", e);
+    }
+    return false;
+}
 
 ipcMain.on("auth-success", (_, userData) => {
     console.log("Main process received auth-success for:", userData.email);
     console.log("Authenticated UID:", userData.uid);
 
-    currentUser = userData;
+    currentUser = {
+        uid: String(userData.uid),
+        email: userData.email || "",
+        firstName: userData.firstName || "",
+        lastName: userData.lastName || ""
+    };
+    if (db) db.setSession(AUTH_USER_KEY, currentUser);
 
     mainWindow
         .loadFile(path.join(__dirname, "index.html"))
@@ -260,6 +284,17 @@ function devstreeLogin() {
             resolve(result);
         };
 
+        // sandbox is off because the sandboxed renderer crashes on start in the
+        // installed (packaged) Windows build (exit 0x80000003 -> the page load
+        // reports ERR_FAILED). The page still gets no Node access: context
+        // isolation on, node integration off, no preload, and navigation is
+        // limited to Devstree/Google below.
+        const signInPrefs = { partition: DEVSTREE_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: false };
+        const isAllowedSignInUrl = url => /^https:\/\/([a-z0-9-]+\.)*(google\.com|gstatic\.com|devstree\.in)\//i.test(url);
+        const lockNavigation = contents => contents.on("will-navigate", (event, url) => {
+            if (!isAllowedSignInUrl(url)) event.preventDefault();
+        });
+
         devstreeLoginWindow = new BrowserWindow({
             width: 520,
             height: 720,
@@ -267,14 +302,14 @@ function devstreeLogin() {
             modal: false,
             title: "Sign in to Devstree",
             autoHideMenuBar: true,
-            webPreferences: { partition: DEVSTREE_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true }
+            webPreferences: signInPrefs
         });
         const win = devstreeLoginWindow;
+        lockNavigation(win.webContents);
 
         // Google's sign-in popup must stay in this session (same UA/cookies).
         win.webContents.setWindowOpenHandler(({ url }) => {
-            const allowed = /^https:\/\/([a-z0-9-]+\.)*(google\.com|gstatic\.com|devstree\.in)\//i.test(url);
-            if (!allowed) return { action: "deny" };
+            if (!isAllowedSignInUrl(url)) return { action: "deny" };
             return {
                 action: "allow",
                 overrideBrowserWindowOptions: {
@@ -282,10 +317,11 @@ function devstreeLogin() {
                     width: 500,
                     height: 650,
                     autoHideMenuBar: true,
-                    webPreferences: { partition: DEVSTREE_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true }
+                    webPreferences: signInPrefs
                 }
             };
         });
+        win.webContents.on("did-create-window", popup => lockNavigation(popup.webContents));
 
         win.on("closed", () => finish({ success: false, error: "Sign-in cancelled" }));
 
