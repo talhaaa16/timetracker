@@ -22,6 +22,20 @@ const fs = require("fs");
 if (!app.isPackaged) {
     app.setPath('userData', path.join(app.getPath('appData'), app.getName() + '_dev'));
 }
+
+// Only one copy per data folder: two copies fight over the SQLite DB and the
+// Devstree sign-in session's cache (which makes the sign-in page fail to load).
+// Opening the app again just brings the existing window to the front.
+if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    process.exit(0);
+}
+app.on("second-instance", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+});
 let mainWindow;
 let db;
 let currentUser = null;
@@ -287,8 +301,25 @@ function devstreeLogin() {
             } catch (_) { /* page navigating; try again next tick */ }
         }, 1000);
 
-        win.loadURL(`${DEVSTREE_WEB}/sign-in`, { userAgent: CHROME_UA() })
-            .catch(err => finish({ success: false, error: "Could not open Devstree sign-in: " + err.message }));
+        // A one-off network/cache failure shouldn't end the sign-in: clear this
+        // session's HTTP cache and retry once before reporting an error.
+        const signInUrl = `${DEVSTREE_WEB}/sign-in`;
+        const load = () => win.loadURL(signInUrl, { userAgent: CHROME_UA() });
+        load().catch(async err => {
+            if (settled || win.isDestroyed()) return;
+            if (err.code === "ERR_ABORTED") return; // page navigated on its own; not a failure
+            console.warn("Devstree sign-in load failed, retrying:", err.code, err.message);
+            try { await ses.clearCache(); } catch (_) { /* ignore */ }
+            if (settled || win.isDestroyed()) return;
+            load().catch(err2 => {
+                if (err2.code === "ERR_ABORTED") return;
+                finish({
+                    success: false,
+                    error: `Could not open the Devstree sign-in page (${err2.code || err2.message}). ` +
+                        "Check your internet connection and make sure only one Timetracker window is open, then try again."
+                });
+            });
+        });
     });
 }
 

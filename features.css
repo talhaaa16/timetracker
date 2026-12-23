@@ -900,3 +900,10 @@ kbd {
     .ds-wrap { padding: 0 12px; }
     .ds-tiles { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* Dashboard: which attendance system drives the timer */
+.timer-source { margin-top: 6px; font-size: 11px; color: var(--text-secondary); }
+.timer-source i { margin-right: 3px; }
+.timer-source b { color: var(--text-primary); font-weight: 600; }
+.timer-source a { color: var(--accent-color); text-decoration: none; }
+.timer-source a:hover { text-decoration: underline; }
