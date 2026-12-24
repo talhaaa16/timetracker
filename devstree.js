@@ -287,7 +287,9 @@ function dsTick() {
     if (dsAgrees(server.breakMs, row.breakMinutes)) set('break', uiDuration(t.breakMs, true));
     const left = required - t.worked;
     if (required && dsAgrees(Math.max(0, required - server.worked), row.remainingMinutes)) {
-        set('remaining', left > 0 ? uiDuration(left, true) : 'Done ✓');
+        set('remaining', left > 0 ? uiDuration(left, true) : '+' + uiDuration(-left, true));
+        set('remaining-label', left > 0 ? 'Remaining' : 'Overtime');
+        document.querySelector('#ds-stats [data-ds="remaining"]').classList.toggle('ds-over', left <= 0);
     }
     const target = t.start + required + t.breakMs;
     if (row.expectedOutAt && dsAgrees(target, new Date(row.expectedOutAt).getTime() / 60000)) set('expected', uiClock(target, true));
@@ -308,6 +310,7 @@ function dsRenderStats(row, isToday) {
     if (!row) { el.innerHTML = ''; document.getElementById('ds-track-card').style.display = 'none'; return; }
     const st = DS_STATE_META[row.state] || { label: row.state || '--', cls: 'none' };
     const badges = [];
+    if (row.requiredMinutes && row.workedMinutes >= row.requiredMinutes) badges.push('<span class="ds-badge done"><i class="fa-solid fa-circle-check"></i> Day completed</span>');
     if (row.lateMinutes > 0) badges.push(`<span class="ds-badge warn">Late ${dsMins(row.lateMinutes)}</span>`);
     if (row.missingOut) badges.push('<span class="ds-badge bad">Missing OUT</span>');
     if (row.hasSequenceError) badges.push('<span class="ds-badge bad">Punch order broken</span>');
@@ -327,7 +330,7 @@ function dsRenderStats(row, isToday) {
             ${tile('Last Out', dsTime(row.lastOut))}
             ${tile('Worked', live('worked', dsMins(row.workedMinutes)) + (row.requiredMinutes ? `<small> / ${dsMins(row.requiredMinutes)}</small>` : ''), 'accent')}
             ${tile('Break', live('break', dsMins(row.breakMinutes)))}
-            ${tile('Remaining', live('remaining', remaining))}
+            ${tile(live('remaining-label', 'Remaining'), live('remaining', remaining))}
             ${tile(isToday ? 'Expected Out' : 'Shift End', live('expected', dsTime(row.expectedOutAt, false)))}
         </div>`;
 }

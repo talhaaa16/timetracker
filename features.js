@@ -720,7 +720,7 @@ async function renderInsights() {
                 <span>${t(e.punchIn)}</span>
                 <span>${formatDurationShort(e.workedMs || 0)}</span>
                 <span>${formatDurationShort(e.breakMs || 0)}</span>
-                <span style="color:${e.overtimeMs > 0 ? 'var(--success-color)' : 'var(--text-secondary)'};">${e.overtimeMs > 0 ? '+' + formatDurationShort(e.overtimeMs) : '—'}</span>
+                <span style="color:${e.overtimeMs > 0 ? 'var(--over-color)' : 'var(--text-secondary)'};">${e.overtimeMs > 0 ? '+' + formatDurationShort(e.overtimeMs) : '—'}</span>
             </div>`;
         }).join('');
 }

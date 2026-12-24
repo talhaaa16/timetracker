@@ -225,12 +225,14 @@ async function uiRenderWeek() {
 // Called every second by updateDashboard().
 function uiOnTick(m, isOvertime) {
     document.body.dataset.state = state.breakActive ? 'break' : isOvertime ? 'overtime' : 'working';
-    document.getElementById('nav-live-time').textContent = formatTime(isOvertime ? m.overtimeMs : m.remainingMs).slice(0, 5);
+    document.body.classList.toggle('overtime', isOvertime);
+    document.getElementById('status-text').textContent = state.breakActive ? 'On Break' : isOvertime ? 'Day completed' : 'Working';
+    document.getElementById('nav-live-time').textContent = (isOvertime ? '+' : '') + formatTime(isOvertime ? m.overtimeMs : m.remainingMs).slice(0, 5);
     document.getElementById('nav-live-label').textContent = state.breakActive ? 'on break' : isOvertime ? 'overtime' : 'left';
 
     document.getElementById('timeline-break').textContent = formatDurationShort(m.totalBreaks);
     document.getElementById('timeline-left-label').textContent = isOvertime ? 'Overtime' : 'Left';
-    document.getElementById('timeline-left').textContent = formatDurationShort(isOvertime ? m.overtimeMs : m.remainingMs);
+    document.getElementById('timeline-left').textContent = (isOvertime ? '+' : '') + formatDurationShort(isOvertime ? m.overtimeMs : m.remainingMs);
     uiRenderDayTrack(m);
     uiTickFeed();
     if (Date.now() - uiWeekAt > 60000) uiRenderWeek();
