@@ -133,6 +133,7 @@
 .tt-range { width: 220px; max-width: 45%; height: 20px; margin: 0; accent-color: var(--accent-color); cursor: pointer; }
 .pref-row:last-child { border-bottom: 0; margin-bottom: -8px; }
 
+
 .tt-switch {
     appearance: none; position: relative; flex-shrink: 0; width: 40px; height: 24px; margin: 0;
     background: #2b2b30; border-radius: 24px; cursor: pointer; transition: background .18s;
@@ -243,20 +244,29 @@ kbd { padding: 2px 7px; background: var(--surface-3); border: 1px solid var(--bo
 .ds-gap.work { border-left-color: color-mix(in srgb, var(--success-color) 55%, #000); }
 .ds-gap.away { border-left: 2px dashed color-mix(in srgb, var(--warning-color) 55%, #000); }
 .ds-gap.live span { color: var(--success-color); }
-.ds-search { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-.ds-search-box { position: relative; flex: 1 1 240px; }
-.ds-search-box > i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text-secondary); pointer-events: none; }
-.ds-search-box input { width: 100%; min-height: 42px; padding: 0 14px 0 38px; outline: none; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 11px; color: var(--text-primary); font-size: 14px; }
-.ds-search-box input:focus { border-color: var(--accent-color); }
-.ds-dropdown { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 200; max-height: 300px; padding: 6px; overflow-y: auto; background: #0e0e10; border: 1px solid var(--border-strong); border-radius: 12px; }
-.ds-dd-item { display: flex; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
-.ds-dd-item:hover, .ds-dd-item.active { background: #232327; }
-.ds-dd-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ds-dd-msg { padding: 10px; font-size: 13px; color: var(--text-secondary); }
-.ds-dd-err { color: var(--danger-color); }
-.ds-viewing { align-items: center; gap: 8px; padding: 6px 6px 6px 14px; background: var(--bg-secondary); border: 1px solid var(--border-strong); border-radius: 99px; font-size: 13px; }
-.ds-chip-x { padding: 4px 11px; background: var(--surface-3); border: 0; border-radius: 99px; color: var(--text-primary); font-size: 12px; cursor: pointer; }
-.ds-chip-x:hover { background: #2e2e33; }
 @media (max-width: 560px) { .ds-tiles { grid-template-columns: 1fr 1fr; } }
 
 /* Dashboard: which attendance system drives the timer */
+
+/* ---------- Software update banner ---------- */
+.update-banner { position: fixed; right: 20px; bottom: 20px; z-index: 900; width: 400px; max-width: calc(100% - 40px); margin: 0; padding: 18px; background: #0e0e10; animation: fadeIn .2s ease-out; }
+body.glass .update-banner.card { position: fixed; background: #111114; }
+.update-banner[hidden], .update-banner [hidden] { display: none !important; }
+.update-banner-row { display: flex; align-items: flex-start; gap: 14px; }
+.update-banner-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, .08); color: #fff; font-size: 19px; }
+.update-banner.ready .update-banner-icon { background: color-mix(in srgb, var(--in-color) 15%, transparent); color: var(--in-color); }
+.update-banner-text { flex: 1; min-width: 0; }
+.update-banner-title { font-size: 15px; font-weight: 600; color: #fff; }
+.update-banner-sub { margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.update-banner-progress { position: relative; height: 4px; margin-top: 14px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, .08); }
+.update-banner-progress span { position: absolute; top: 0; bottom: 0; width: 35%; border-radius: 2px; background: #fff; animation: updateIndeterminate 1.4s ease-in-out infinite; }
+@keyframes updateIndeterminate { from { left: -35%; } to { left: 100%; } }
+.update-banner-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.update-banner-actions span { flex: 1; }
+.update-notes { max-height: 160px; margin-top: 14px; padding: 10px 14px; overflow-y: auto; background: rgba(255, 255, 255, .04); border: 1px solid var(--border-color); border-radius: 11px; font-size: 13px; line-height: 1.5; user-select: text; }
+.update-notes p, .update-notes ul { margin: 0 0 6px; }
+.update-notes ul { padding-left: 18px; }
+.update-notes-h { margin: 4px 0; font-weight: 600; color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+    .update-banner-progress span { width: 100%; opacity: .5; animation: none; }
+}

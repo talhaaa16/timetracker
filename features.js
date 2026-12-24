@@ -58,7 +58,7 @@ const TT_DEFAULT_PREFS = {
     breakBudgetMins: 60,
     alwaysOnTop: false,
     lastCustomShift: '9:00',
-    clock12: true,
+    timeFormat: '12h',
     sidebarCollapsed: false,
     trackStyle: 'outline',
     ...LOOK_DEFAULTS
@@ -82,6 +82,21 @@ function setPref(key, value) {
     ttSavePrefs();
     if (key === 'breakBudgetMins' && typeof updateDashboard === 'function') updateDashboard();
     if (typeof uiOnPrefChanged === 'function') uiOnPrefChanged(key);
+    if (key === 'timeFormat') ttRerenderTimes();
+}
+
+// Redraws everything that shows a clock time after the 12h/24h setting changes.
+function ttRerenderTimes() {
+    const run = fn => { try { fn(); } catch (e) { /* view not ready */ } };
+    if (state.punchInTime) run(renderPunchIn);
+    if (state.isActive && !state.isEnded) run(updateDashboard);
+    if (state.isEnded) run(() => {
+        const el = document.getElementById('end-time-display');
+        if (el && state.endedAt) el.innerText = fmtClock(state.endedAt);
+    });
+    run(refreshLogs);
+    run(renderInsights);
+    if (typeof dsState !== 'undefined' && dsState.lastData) run(() => dsRender(dsState.lastData));
 }
 
 function ttSyncPrefInputs() {
@@ -231,7 +246,7 @@ let ttWellnessAnchor = Date.now();
 
 function ttCheckReminders(m) {
     const p = ttPrefs;
-    const hhmm = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const hhmm = d => fmtClock(d);
 
     if (p.notifyBeforeEnd && m.remainingMs > 0 && m.remainingMs <= p.notifyBeforeEndMins * 60000 && !state.breakActive) {
         ttOnce('before-end', () => ttNotify('Shift ending soon', `${Math.ceil(m.remainingMs / 60000)} min left · done at ${hhmm(m.endTime)}`));
@@ -659,7 +674,7 @@ async function renderInsights() {
         }, 0) / recent.length;
         const d = new Date();
         d.setHours(Math.floor(avgMin / 60), Math.round(avgMin % 60), 0, 0);
-        document.getElementById('ins-in').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('ins-in').textContent = fmtClock(d);
         const avgBreak = recent.reduce((s, e) => s + (e.breakMs || 0), 0) / recent.length;
         document.getElementById('ins-break-sub').textContent = `Avg break ${formatDurationShort(avgBreak)}`;
     } else {
@@ -696,7 +711,7 @@ async function renderInsights() {
         table.innerHTML = '<div class="empty-state"><i class="fa-solid fa-chart-column"></i>History builds up as you track days.</div>';
         return;
     }
-    const t = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--';
+    const t = iso => iso ? fmtClock(iso) : '--';
     table.innerHTML = `<div class="ins-row head"><span>Date</span><span>In</span><span>Worked</span><span>Break</span><span>OT</span></div>` +
         entries.slice(0, 14).map(e => {
             const d = new Date(e.date + 'T00:00:00');

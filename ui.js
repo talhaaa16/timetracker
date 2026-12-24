@@ -4,19 +4,6 @@
 // Loaded after features.js; uses ttPrefs, setPref, state and switchView.
 // =============================================================================
 
-// ---------- Clock format ----------
-// The app formats times with toLocaleTimeString([]), i.e. "use the system
-// default". Route exactly those calls through the 12/24-hour preference and
-// leave calls that name a locale (API payloads, fixed formats) alone.
-const uiNativeTime = Date.prototype.toLocaleTimeString;
-Date.prototype.toLocaleTimeString = function (locale, options) {
-    const isDefault = locale === undefined || (Array.isArray(locale) && !locale.length);
-    if (!isDefault) return uiNativeTime.call(this, locale, options);
-    return ttPrefs.clock12
-        ? uiNativeTime.call(this, 'en-US', { ...options, hour: 'numeric', hourCycle: 'h12' })
-        : uiNativeTime.call(this, 'en-US', { ...options, hour: '2-digit', hourCycle: 'h23' });
-};
-
 // ---------- Appearance ----------
 const uiNarrow = window.matchMedia('(max-width: 900px)');
 
@@ -36,6 +23,7 @@ function uiApplyAppearance() {
     document.getElementById('pref-glowColor').value = ttPrefs.glowColor;
     document.getElementById('pref-cursorColor').value = cursorColor;
     document.body.classList.toggle('track-outline', ttPrefs.trackStyle === 'outline');
+    document.querySelectorAll('#time-format .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.format === ttPrefs.timeFormat));
     document.querySelectorAll('#track-pick .pick-tile').forEach(b => b.setAttribute('aria-pressed', b.dataset.track === ttPrefs.trackStyle));
     document.querySelectorAll('#dots-pick .pick-tile').forEach(b => b.setAttribute('aria-pressed', b.dataset.dots === String(ttPrefs.cursorDots)));
     document.body.classList.toggle('nav-narrow', uiNarrow.matches);
@@ -54,17 +42,12 @@ function uiSettingsTab(name) {
     document.querySelectorAll('.set-pages > section').forEach(s => { s.hidden = s.dataset.tab !== name; });
 }
 
-const UI_LOOK_PREFS = new Set(['accent', 'trackStyle', 'sidebarCollapsed', 'liquidGlass', 'glassLevel', 'glowColor', 'bgGlow', 'bgGlowLevel', 'cursorGlowLevel', 'cursorColor', 'cursorDots']);
+const UI_LOOK_PREFS = new Set(['accent', 'timeFormat', 'trackStyle', 'sidebarCollapsed', 'liquidGlass', 'glassLevel', 'glowColor', 'bgGlow', 'bgGlowLevel', 'cursorGlowLevel', 'cursorColor', 'cursorDots']);
 
 // Called by setPref() for every change.
 function uiOnPrefChanged(key) {
     if (UI_LOOK_PREFS.has(key)) uiApplyAppearance();
     if (key === 'cursorGlow' && !ttPrefs.cursorGlow) uiGlowOff();
-    if (key === 'clock12') {
-        renderPunchIn();
-        updateDashboard();
-        refreshLogs();
-    }
 }
 
 // ---------- Shell ----------
@@ -123,8 +106,7 @@ function uiAddBreak(from, to) {
 // ---------- Day track ----------
 // One solid block per work session or break, sized by its length.
 // seg: { type: 'work' | 'break' | 'over' | 'left', from, to, live? } (ms)
-const uiClock = (t, sec) => new Date(t).toLocaleTimeString([],
-    { hour: '2-digit', minute: '2-digit', ...(sec ? { second: '2-digit' } : {}) });
+const uiClock = (t, seconds) => fmtClock(t, { seconds });
 
 function uiDuration(ms, seconds = false) {
     const s = Math.max(0, Math.floor(ms / 1000));
@@ -157,7 +139,7 @@ function uiRenderTrack(el, segs) {
     const names = { work: 'Worked', break: 'Break', over: 'Overtime', left: 'Left' };
     // "left" always starts at the current moment, so its start can't be part of the key.
     const id = s => s.type + (s.type === 'left' ? '' : s.from);
-    const key = segs.map(s => id(s) + !!s.live).join() + ttPrefs.clock12;
+    const key = segs.map(s => id(s) + !!s.live).join() + ttPrefs.timeFormat;
     if (el.dataset.key !== key) {
         el.innerHTML = segs.map((s, i) => `<div class="track-seg ${s.type}${s.live ? ' live' : ''}">
             <button class="track-block" data-id="${id(s)}"><span></span></button>

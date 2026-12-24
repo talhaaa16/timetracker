@@ -50,7 +50,7 @@
             <div class="header-title">
                 <div>Today<div id="dash-date" class="page-sub"></div></div>
                 <div class="page-actions">
-                    <button id="update-btn-dash" class="btn btn-sm" style="display: none;" onclick="installUpdate()"><i class="fa-solid fa-circle-up"></i> Update available</button>
+                    <button id="update-btn-dash" class="btn btn-sm" style="display: none;" onclick="showUpdateBanner()" title="A new version is ready to install"><i class="fa-solid fa-circle-up"></i> <span id="update-btn-dash-label">Update ready</span></button>
                     <button id="break-btn" class="btn btn-outline btn-sm" onclick="toggleBreak()"><i class="fa-solid fa-mug-hot"></i> Take Break</button>
                     <button class="btn btn-danger btn-sm" onclick="endDay()"><i class="fa-solid fa-circle-stop"></i> End Day</button>
                 </div>
@@ -182,9 +182,10 @@
         <div id="view-settings" class="view-section">
             <div class="header-title">Settings</div>
             <div id="update-card-settings" class="card" style="display: none;">
-                <div class="card-title">New update found</div>
-                <div class="set-row"><span id="update-status-text" class="card-note" style="margin:0">Download complete!</span>
-                    <button class="btn btn-sm" onclick="installUpdate()">Restart &amp; update</button></div>
+                <div class="card-title">Software update</div>
+                <div class="set-row"><span id="update-status-text" class="card-note" style="margin:0">Downloading update…</span>
+                    <button id="update-settings-btn" class="btn btn-sm" style="display: none;" onclick="installUpdate()">Restart &amp; update</button></div>
+                <div id="update-settings-notes" class="update-notes" style="display: none;"></div>
             </div>
             <div class="settings">
                 <div class="set-tabs">
@@ -247,7 +248,10 @@
                     </section>
                     <section data-tab="general" hidden>
                         <div class="card"><div class="card-title">General</div><div class="pref-list">
-                            <label class="pref-row"><span>12-hour clock<small>7:16 PM instead of 19:16</small></span><input type="checkbox" class="tt-switch" id="pref-clock12" onchange="setPref('clock12', this.checked)"></label>
+                            <div class="pref-row"><span>Time format</span><div class="seg" id="time-format">
+                                <button class="seg-btn" data-format="12h" onclick="setPref('timeFormat', '12h')">7:16 PM</button>
+                                <button class="seg-btn" data-format="24h" onclick="setPref('timeFormat', '24h')">19:16</button>
+                            </div></div>
                             <label class="pref-row"><span>Collapse sidebar to icons</span><input type="checkbox" class="tt-switch" id="pref-sidebarCollapsed" onchange="setPref('sidebarCollapsed', this.checked)"></label>
                             <label class="pref-row"><span>Keep window always on top</span><input type="checkbox" class="tt-switch" id="pref-alwaysOnTop" onchange="toggleAlwaysOnTop(this.checked)"></label>
                             <label class="pref-row"><span>Daily break budget</span><span><input type="number" min="5" max="240" class="tt-input tt-num" id="pref-breakBudgetMins" onchange="setPref('breakBudgetMins', +this.value)"> min</span></label>
@@ -284,7 +288,7 @@
                             <div class="set-row" style="margin-top:3px;"><div class="card-note" style="margin:0">Deletes activity, history and saved sessions on this computer. This cannot be undone.</div>
                                 <button class="btn btn-danger btn-sm" onclick="resetData()"><i class="fa-solid fa-trash"></i> Reset all data</button></div>
                         </div>
-                        <div class="set-about">Timetracker Dev Edition v1.0.19 · Built by Talha Shaikh</div>
+                        <div class="set-about">Timetracker Dev Edition v1.0.20 · Built by Talha Shaikh</div>
                     </section>
                     <section data-tab="keys" hidden>
                         <div class="card"><div class="card-title">Keyboard shortcuts</div>
@@ -488,15 +492,6 @@
                         </div>
                     </div>
                     <div id="ds-user-line" class="ds-user-line"></div>
-                    <div class="ds-search">
-                        <div class="ds-search-box">
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                            <input type="text" id="ds-search-input" placeholder="Search employee by name or code…" autocomplete="off"
-                                oninput="dsOnSearchInput()" onfocus="dsOnSearchInput()" onkeydown="dsOnSearchKey(event)">
-                            <div id="ds-search-dropdown" class="ds-dropdown" style="display:none;"></div>
-                        </div>
-                        <div id="ds-viewing" class="ds-viewing" style="display:none;"></div>
-                    </div>
                     <div id="ds-error" class="ds-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></div>
 
                     <div id="ds-stats" class="ds-stats"></div>
@@ -554,6 +549,24 @@
                 <button class="btn btn-outline" id="tt-confirm-cancel">Cancel</button>
                 <button class="btn" id="tt-confirm-ok">OK</button>
             </div>
+        </div>
+    </div>
+    <div id="update-banner" class="update-banner card" role="status" aria-live="polite" hidden>
+        <div class="update-banner-row">
+            <div id="update-banner-icon" class="update-banner-icon"></div>
+            <div class="update-banner-text">
+                <div id="update-banner-title" class="update-banner-title">Downloading update…</div>
+                <div id="update-banner-sub" class="update-banner-sub"></div>
+            </div>
+            <button class="icon-btn" onclick="dismissUpdateBanner()" title="Hide" aria-label="Hide"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="update-banner-progress" class="update-banner-progress"><span></span></div>
+        <div id="update-banner-notes" class="update-notes" hidden></div>
+        <div id="update-banner-actions" class="update-banner-actions" hidden>
+            <button id="update-notes-toggle" class="btn btn-outline btn-sm" onclick="toggleUpdateNotes()" hidden>What's new</button>
+            <span></span>
+            <button class="btn btn-outline btn-sm" onclick="dismissUpdateBanner()">Later</button>
+            <button id="update-restart-btn" class="btn btn-sm" onclick="installUpdate()"><i class="fa-solid fa-rotate"></i> Restart now</button>
         </div>
     </div>
     <div id="toast" class="toast">Action Completed</div>
@@ -626,14 +639,117 @@
             }, 45 * 1000);
         };
 
-        // Listen for updates from Main process
-        api.on('update-available-ui', () => {
-            const dashBtn = document.getElementById('update-btn-dash');
-            if (dashBtn) dashBtn.style.display = 'flex';
-            const settingsCard = document.getElementById('update-card-settings');
-            if (settingsCard) settingsCard.style.display = 'block';
-            showToast("New version downloaded!");
-        });
+        // ---- Software update (state comes from main.js: idle / downloading / ready) ----
+        // The update downloads in the background; a banner shows progress and,
+        // once it's ready, offers Restart now / Later. Nothing replaces the window.
+        let updateInfo = { status: 'idle' };
+        let updateBannerHidden = false;
+
+        // Hiding the "downloading" banner doesn't hide the "ready" one.
+        function updateDismissKey() { return 'tt-update-hidden-' + updateInfo.status; }
+
+        function escapeUpdateText(t) {
+            return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Release notes are Markdown from GitHub; show them as plain lines and bullets.
+        function renderUpdateNotes(md) {
+            const lines = String(md || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let html = '', inList = false;
+            for (const raw of lines) {
+                const line = raw.replace(/\*\*|__|`/g, '');
+                const bullet = line.match(/^[-*+]\s+(.*)$/);
+                if (bullet) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += '<li>' + escapeUpdateText(bullet[1]) + '</li>';
+                    continue;
+                }
+                if (inList) { html += '</ul>'; inList = false; }
+                const heading = line.match(/^#+\s*(.*)$/);
+                html += heading
+                    ? '<div class="update-notes-h">' + escapeUpdateText(heading[1]) + '</div>'
+                    : '<p>' + escapeUpdateText(line) + '</p>';
+            }
+            if (inList) html += '</ul>';
+            return html;
+        }
+
+        function renderUpdateState() {
+            const u = updateInfo;
+            const ready = u.status === 'ready';
+            const active = u.status === 'downloading' || ready;
+            const name = u.version ? 'v' + u.version : 'update';
+            const notesHtml = renderUpdateNotes(u.notes);
+
+            // Banner
+            const banner = document.getElementById('update-banner');
+            banner.hidden = !active || updateBannerHidden;
+            banner.classList.toggle('ready', ready);
+            document.getElementById('update-banner-icon').innerHTML = ready
+                ? '<i class="fa-solid fa-circle-check"></i>'
+                : '<i class="fa-solid fa-download"></i>';
+            document.getElementById('update-banner-title').textContent = ready
+                ? (u.version ? 'v' + u.version : 'A new version') + ' is ready to install'
+                : 'Downloading ' + name + '…';
+            document.getElementById('update-banner-sub').textContent = ready
+                ? 'Restart to finish. Your timer and data are kept. Choose Later and it installs the next time you open Timetracker.'
+                : 'You can keep working while it downloads.';
+            document.getElementById('update-banner-progress').hidden = ready;
+            document.getElementById('update-banner-actions').hidden = !ready;
+            const bannerNotes = document.getElementById('update-banner-notes');
+            if (bannerNotes.dataset.src !== (u.notes || '')) {
+                bannerNotes.innerHTML = notesHtml;
+                bannerNotes.dataset.src = u.notes || '';
+            }
+            if (!notesHtml || !ready) bannerNotes.hidden = true;
+            const notesToggle = document.getElementById('update-notes-toggle');
+            notesToggle.hidden = !notesHtml;
+            notesToggle.textContent = bannerNotes.hidden ? "What's new" : 'Hide notes';
+
+            // Dashboard button: brings the banner back after "Later".
+            document.getElementById('update-btn-dash').style.display = ready && updateBannerHidden ? 'flex' : 'none';
+            document.getElementById('update-btn-dash-label').textContent = u.version ? 'Update to v' + u.version : 'Update ready';
+
+            // Settings card
+            document.getElementById('update-card-settings').style.display = active ? 'block' : 'none';
+            document.getElementById('update-status-text').textContent = ready
+                ? name + ' downloaded, ready to install'
+                : 'Downloading ' + name + '…';
+            document.getElementById('update-settings-btn').style.display = ready ? 'flex' : 'none';
+            const settingsNotes = document.getElementById('update-settings-notes');
+            settingsNotes.innerHTML = notesHtml;
+            settingsNotes.style.display = notesHtml ? 'block' : 'none';
+
+            // Keep toasts above the banner instead of behind it.
+            document.getElementById('toast').style.setProperty('--toast-bottom', (banner.hidden ? 28 : banner.offsetHeight + 36) + 'px');
+        }
+
+        function applyUpdateState(next) {
+            updateInfo = next || { status: 'idle' };
+            try { updateBannerHidden = sessionStorage.getItem(updateDismissKey()) === '1'; } catch (e) { updateBannerHidden = false; }
+            renderUpdateState();
+        }
+
+        function dismissUpdateBanner() {
+            updateBannerHidden = true;
+            try { sessionStorage.setItem(updateDismissKey(), '1'); } catch (e) { }
+            renderUpdateState();
+        }
+
+        function showUpdateBanner() {
+            updateBannerHidden = false;
+            try { sessionStorage.removeItem(updateDismissKey()); } catch (e) { }
+            renderUpdateState();
+        }
+
+        function toggleUpdateNotes() {
+            const notes = document.getElementById('update-banner-notes');
+            notes.hidden = !notes.hidden;
+            renderUpdateState();
+        }
+
+        api.on('update-status', applyUpdateState);
+        api.invoke('get-update-status').then(applyUpdateState).catch(() => { });
 
         async function logout() {
             const ok = await ttConfirm({
@@ -643,6 +759,24 @@
                 icon: 'logout'
             });
             if (ok) api.send('request-logout');
+        }
+
+        // Clock times (e.g. "9:05 PM" / "21:05") follow the 12h/24h choice in
+        // Settings. Defined here so it exists before features.js loads.
+        function getTimeFormat() {
+            if (typeof ttPrefs !== 'undefined' && ttPrefs.timeFormat) return ttPrefs.timeFormat;
+            try { return (JSON.parse(localStorage.getItem('tt-prefs-v1')) || {}).timeFormat || '12h'; } catch (e) { return '12h'; }
+        }
+
+        function fmtClock(date, { seconds = false, timeZone } = {}) {
+            const d = date instanceof Date ? date : new Date(date);
+            if (isNaN(d)) return '--';
+            return d.toLocaleTimeString('en-US', {
+                hour: getTimeFormat() === '24h' ? '2-digit' : 'numeric', minute: '2-digit',
+                ...(seconds ? { second: '2-digit' } : {}),
+                ...(timeZone ? { timeZone } : {}),
+                hourCycle: getTimeFormat() === '24h' ? 'h23' : 'h12'
+            });
         }
 
         function formatTime(ms, isBreakTimer = false) {
@@ -695,7 +829,7 @@
         function renderPunchIn() {
             if (!state.punchInTime) return;
             const d = state.punchInTime instanceof Date ? state.punchInTime : new Date(state.punchInTime);
-            document.getElementById('punch-in-time').innerText = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('punch-in-time').innerText = fmtClock(d, { seconds: true });
             document.getElementById('shift-length').textContent = formatDurationShort(state.requiredHours * 3600000);
         }
 
@@ -738,7 +872,7 @@
             const away = formatDurationShort(isOvertime ? m.overtimeMs : m.remainingMs).replace(/^0h 0?/, '');
             document.getElementById('eta-label').textContent = isOvertime ? `Ended ${away} ago` : `Ends in ${away}`;
             document.getElementById('break-timer').innerText = formatTime(m.totalBreaks, true);
-            document.getElementById('eta-display').innerText = m.endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('eta-display').innerText = fmtClock(m.endTime);
 
             const pctEl = document.getElementById('day-progress-pct');
             pctEl.innerText = `${Math.floor(m.progress)}%`;
@@ -749,7 +883,7 @@
             if (isOvertime && !state.overtimeStartedAt) {
                 state.overtimeStartedAt = m.endTime.toISOString();
                 saveState();
-                logEvent('OVERTIME_START', `Shift target reached at ${m.endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+                logEvent('OVERTIME_START', `Shift target reached at ${fmtClock(m.endTime)}`);
             }
 
             if (typeof uiOnTick === 'function') uiOnTick(m, isOvertime);
@@ -789,7 +923,7 @@
             document.getElementById('ended-screen').classList.add('active');
             delete document.body.dataset.state;
             const endedAt = state.endedAt ? new Date(state.endedAt) : new Date();
-            document.getElementById('end-time-display').innerText = endedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('end-time-display').innerText = fmtClock(endedAt);
 
             const m = getSessionMetrics(endedAt);
             document.getElementById('ended-summary').style.display = m ? 'grid' : 'none';
@@ -1072,7 +1206,14 @@
             }
         }
 
-        function installUpdate() { api.send('restart-app'); }
+        function installUpdate() {
+            if (updateInfo.status !== 'ready') return;
+            saveState();
+            const btn = document.getElementById('update-restart-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Restarting…';
+            api.send('restart-app');
+        }
 
         function saveNotes() {
             api.invoke('save-session', 'dev-notes', document.getElementById('dev-notes').value);
@@ -1093,7 +1234,7 @@
 
             const taskLines = (typeof getTaskSummaryLines === 'function') ? getTaskSummaryLines() : [];
             const tasksBlock = taskLines.length ? `\n*Tasks:*\n${taskLines.join('\n')}` : '';
-            const summary = `*Today's Activity:*\n- Punched in at: ${state.punchInTime.toLocaleTimeString()}\n${activities || '- Worked on tasks'}\n- Status: Finished for the day${tasksBlock}`;
+            const summary = `*Today's Activity:*\n- Punched in at: ${fmtClock(state.punchInTime)}\n${activities || '- Worked on tasks'}\n- Status: Finished for the day${tasksBlock}`;
 
             api.copyText(summary);
             showToast("Summary copied to clipboard!");
@@ -1351,7 +1492,7 @@
 
         function addSyncHistory(success, count, error = null) {
             const historyList = document.getElementById('mewurk-history-list');
-            const timestamp = new Date().toLocaleTimeString();
+            const timestamp = fmtClock(new Date(), { seconds: true });
             const entry = document.createElement('div');
             entry.style.padding = '4px 0';
             entry.style.borderBottom = '1px solid var(--border-color)';
@@ -1488,7 +1629,7 @@
                 }
 
                 const prev = punchDate;
-                const fmt = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const fmt = d => fmtClock(d, { seconds: true });
                 state.punchInTime = firstInTime;
                 state.punchInSource = 'mewurk';
                 saveState();
@@ -1865,8 +2006,8 @@
                         // Start Break (Exact Time)
                         state.breakActive = true;
                         state.lastBreakStartTime = mewurkLogTime;
-                        logEvent('OUT', `(Mewurk) Clocked OUT at ${mewurkLogTime.toLocaleTimeString()}`);
-                        showToast(`Break Start: ${mewurkLogTime.toLocaleTimeString()}`);
+                        logEvent('OUT', `(Mewurk) Clocked OUT at ${fmtClock(mewurkLogTime, { seconds: true })}`);
+                        showToast(`Break Start: ${fmtClock(mewurkLogTime, { seconds: true })}`);
                     }
                     else if (!currentMewurkOut && state.breakActive) {
                         // End Break (Exact Time)
@@ -1878,8 +2019,8 @@
                         state.breakActive = false;
                         state.totalBreakTaken += durationMs;
                         state.lastBreakStartTime = null;
-                        logEvent('IN', `(Mewurk) Clocked IN at ${endTime.toLocaleTimeString()} (${durationMins}m)`);
-                        showToast(`Break End: ${endTime.toLocaleTimeString()}`);
+                        logEvent('IN', `(Mewurk) Clocked IN at ${fmtClock(endTime, { seconds: true })} (${durationMins}m)`);
+                        showToast(`Break End: ${fmtClock(endTime, { seconds: true })}`);
                     }
 
                     state.lastMewurkLogTime = mewurkLogTime ? mewurkLogTime.getTime() : null;
@@ -1900,7 +2041,7 @@
                 rVal.textContent = formatHms(remainingMs > 0 ? remainingMs : totalWorkMs - shiftTargetMs, true);
                 rLabel.textContent = remainingMs > 0 ? "Time Remaining" : "Overtime Active";
                 rVal.style.color = remainingMs > 0 ? "white" : "var(--success-color)";
-                fVal.textContent = finishesAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+                fVal.textContent = fmtClock(finishesAt, { seconds: true });
                 pBar.style.width = `${progress}%`;
                 sVal.textContent = `Spent: ${formatHms(totalWorkMs, true)}`;
                 if (bVal) bVal.textContent = `Break: ${formatHms(totalBreakMs, true)}`;
@@ -2539,12 +2680,7 @@
                 try {
                     // Ensure timeStr is UTC ISO format (e.g. 2026-02-25T02:43:29)
                     const date = new Date(timeStr.includes('Z') ? timeStr : timeStr + 'Z');
-                    return date.toLocaleTimeString('en-GB', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                        timeZone: 'Asia/Kolkata'
-                    }).replace(/^0/, '');
+                    return fmtClock(date, { timeZone: 'Asia/Kolkata' });
                 } catch (e) {
                     console.error('Time format error:', e);
                     return timeStr;
@@ -2654,7 +2790,7 @@
             });
             if (isToday && lastIn) workMs += Date.now() - lastIn;
 
-            const fmt = d => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+            const fmt = d => d ? fmtClock(d) : '--:--';
             const stillIn = isToday && lastIn;
             el.innerHTML = `
                 <div class="mw-day-summary">
