@@ -41,6 +41,7 @@ function uiGlowDraw() {
     uiGlowFrame = 0;
     const e = uiGlowEvent;
     if (!e) return;
+    if (e.target.closest('#custom-modal, .palette-overlay')) return uiGlowOff(); // a popup is open
     const onCard = !!e.target.closest('.card, .stat-tile, .ds-tiles, .log-list-container');
     const onSidebar = !!e.target.closest('.sidebar');
     if (onSidebar ? !lookPrefs.sidebarGlow : onCard && !lookPrefs.liquidGlass) return uiGlowOff();

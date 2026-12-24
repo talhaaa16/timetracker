@@ -171,10 +171,10 @@ kbd { padding: 2px 7px; background: var(--surface-3); border: 1px solid var(--bo
 .ended-val { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; }
 
 /* ---------- Command palette & confirm ---------- */
-.palette-overlay { display: none; position: fixed; inset: 0; z-index: 1100; align-items: flex-start; justify-content: center; padding-top: 12vh; background: rgba(0, 0, 0, .72); }
-.palette-overlay.active { display: flex; animation: fadeIn .12s ease-out; }
+.palette-overlay { display: none; position: fixed; inset: 0; z-index: 1100; align-items: flex-start; justify-content: center; padding-top: 12vh; background: rgba(0, 0, 0, .55); }
+.palette-overlay.active { display: flex; }
 #tt-confirm { align-items: center; padding-top: 0; }
-.palette { width: 540px; max-width: calc(100% - 32px); overflow: hidden; background: #0e0e10; border: 1px solid var(--border-strong); border-radius: 16px; }
+.palette { position: relative; width: 540px; max-width: calc(100% - 32px); overflow: hidden; background: #0e0e10; border: 1px solid var(--border-strong); border-radius: 16px; }
 .palette-search { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
 .palette-search input { flex: 1; background: none; border: 0; outline: none; color: #fff; font-size: 16px; }
 .palette-list { max-height: 380px; padding: 8px; overflow-y: auto; }
