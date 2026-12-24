@@ -4,7 +4,7 @@ if (require("electron-squirrel-startup")) {
     process.exit(0);
 }
 
-const { app, BrowserWindow, ipcMain, autoUpdater, powerMonitor, session } = require("electron");
+const { app, BrowserWindow, ipcMain, autoUpdater, powerMonitor, session, net } = require("electron");
 
 // Disable Hardware Acceleration to prevent GPU crashes on startup
 app.disableHardwareAcceleration();
@@ -115,35 +115,98 @@ ipcMain.on("request-logout", () => {
 
 // Auto-update is Windows-only: Linux has no built-in updater and macOS
 // (Squirrel.Mac) refuses updates for apps that aren't code-signed, which would
-// leave users stuck on the update screen. Mac/Linux users update by
+// leave users stuck waiting for an update. Mac/Linux users update by
 // downloading the new release.
+//
+// The update downloads in the background while the app keeps working; the
+// dashboard shows a banner (see "update-status" in index.html) instead of
+// replacing the window, so a running shift timer is never interrupted.
+const GITHUB_REPO = "talhaaa16/timetracker";
+
+// status: "idle" | "downloading" | "ready"
+let updateState = { status: "idle", version: null, notes: "", url: null };
+
+function sendUpdateState() {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("update-status", updateState);
+    }
+}
+
+// Squirrel.Windows doesn't say which version it found, so read the version
+// and release notes from the latest GitHub release.
+async function loadReleaseInfo() {
+    try {
+        const res = await net.fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+            headers: { Accept: "application/vnd.github+json" }
+        });
+        if (!res.ok) return;
+        const rel = await res.json();
+        const version = String(rel.tag_name || "").replace(/^v/, "");
+        if (!version || version === app.getVersion()) return;
+        updateState.version = version;
+        updateState.notes = String(rel.body || "").slice(0, 4000);
+        updateState.url = rel.html_url || null;
+        sendUpdateState();
+    } catch (err) {
+        console.error("Release info fetch failed:", err);
+    }
+}
+
+// Dev only: `set TT_FAKE_UPDATE=1 && npm start` walks the banner through
+// downloading -> ready without a real release.
+if (!app.isPackaged && process.env.TT_FAKE_UPDATE) {
+    app.whenReady().then(() => {
+        setTimeout(() => {
+            updateState = {
+                status: "downloading", version: "9.9.9", url: null,
+                notes: "## What's new\n- Updates download in the background\n- **Restart now** or **Later** from the banner"
+            };
+            sendUpdateState();
+        }, 3000);
+        setTimeout(() => { updateState.status = "ready"; sendUpdateState(); }, 9000);
+    });
+}
+
 if (app.isPackaged && process.platform === "win32") {
     const server = "https://update.electronjs.org";
-    const feed = `${server}/talhaaa16/timetracker/${process.platform}-${process.arch}/${app.getVersion()}`;
+    const feed = `${server}/${GITHUB_REPO}/${process.platform}-${process.arch}/${app.getVersion()}`;
 
     autoUpdater.setFeedURL({ url: feed });
 
+    // Only check while nothing is in progress: checking again after an update
+    // was found makes Squirrel download it again.
+    const checkForUpdates = () => {
+        if (updateState.status === "idle") autoUpdater.checkForUpdates();
+    };
+
     app.on("ready", () => {
-        setTimeout(() => autoUpdater.checkForUpdates(), 10000);
+        setTimeout(checkForUpdates, 10000);
     });
 
-    setInterval(() => autoUpdater.checkForUpdates(), 5 * 60 * 1000);
+    setInterval(checkForUpdates, 5 * 60 * 1000);
 
     autoUpdater.on("update-available", () => {
-        if (mainWindow) {
-            mainWindow.loadFile("screens/update.html");
-        }
+        updateState.status = "downloading";
+        sendUpdateState();
+        loadReleaseInfo();
     });
 
-    autoUpdater.on("update-downloaded", () => {
-        if (mainWindow) {
-            mainWindow.webContents.send("update-download-complete");
+    autoUpdater.on("update-downloaded", (_event, _notes, releaseName) => {
+        updateState.status = "ready";
+        if (!updateState.version && releaseName) {
+            updateState.version = String(releaseName).replace(/^v/, "");
         }
+        sendUpdateState();
     });
 
-    autoUpdater.on("error", err =>
-        console.error("AutoUpdater error:", err)
-    );
+    autoUpdater.on("error", err => {
+        console.error("AutoUpdater error:", err);
+        // A failed download goes back to idle so the next check retries it.
+        if (updateState.status === "downloading") {
+            updateState = { status: "idle", version: null, notes: "", url: null };
+            sendUpdateState();
+        }
+    });
 }
 
 app.whenReady().then(() => {
@@ -216,8 +279,12 @@ app.whenReady().then(() => {
         return mainWindow.isAlwaysOnTop();
     });
 
+    ipcMain.handle("get-update-status", () => updateState);
+
     ipcMain.on("restart-app", () => {
-        if (process.platform === "win32") autoUpdater.quitAndInstall();
+        if (process.platform === "win32" && updateState.status === "ready") {
+            autoUpdater.quitAndInstall();
+        }
     });
 
     registerDevstreeIpc();

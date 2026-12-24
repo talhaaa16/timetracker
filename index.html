@@ -485,8 +485,8 @@
         <div id="view-dashboard" class="view-section active-view">
             <div style="display:flex; gap:10px; margin-bottom:15px; justify-content: flex-end; align-items: center;">
                 <button id="update-btn-dash" class="btn" style="font-size:12px; padding:6px 12px; display: none;"
-                    onclick="installUpdate()">
-                    <i class="fa-solid fa-circle-up"></i> Update Available
+                    onclick="showUpdateBanner()" title="A new version is ready to install">
+                    <i class="fa-solid fa-circle-up"></i> <span id="update-btn-dash-label">Update ready</span>
                 </button>
                 <button class="btn btn-outline" style="font-size:12px; padding:6px 12px;"
                     onclick="addQuickLog('Meeting', 'Scrum / Standup')"><i class="fa-solid fa-users"></i>
@@ -755,19 +755,20 @@
 
             <div id="update-card-settings" class="card"
                 style="border-left: 4px solid var(--accent-color); display: none;">
-                <div class="timer-label">New Update Found</div>
-                <div style="margin-top:10px; display:flex; justify-content: space-between; align-items: center;">
+                <div class="timer-label">Software Update</div>
+                <div style="margin-top:10px; display:flex; justify-content: space-between; align-items: center; gap: 10px;">
                     <span id="update-status-text"
-                        style="font-size:13px; color:var(--accent-color); font-weight: 600;">Download complete!</span>
-                    <button class="btn" style="font-size:11px; padding: 5px 10px;" onclick="installUpdate()">Restart &
-                        Update</button>
+                        style="font-size:13px; color:var(--accent-color); font-weight: 600;">Downloading update…</span>
+                    <button id="update-settings-btn" class="btn" style="font-size:11px; padding: 5px 10px; display: none;"
+                        onclick="installUpdate()">Restart &amp; Update</button>
                 </div>
+                <div id="update-settings-notes" class="update-notes" style="display: none;"></div>
             </div>
 
             <div class="card">
                 <div class="timer-label">About</div>
                 <div style="margin-top:10px; font-size:13px; color:var(--text-secondary);">
-                    <p><strong>Timetracker Dev Edition</strong> v1.0.19</p>
+                    <p><strong>Timetracker Dev Edition</strong> v1.0.20</p>
                     <p style="margin-top:5px; color:var(--accent-color);">Built by Talha Shaikh</p>
                 </div>
             </div>
@@ -1079,9 +1080,27 @@
                 </div>
             </div>
         </div>
+        <div id="update-banner" class="update-banner" role="status" aria-live="polite" hidden>
+            <div class="update-banner-row">
+                <div id="update-banner-icon" class="update-banner-icon"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+                <div class="update-banner-text">
+                    <div id="update-banner-title" class="update-banner-title">Downloading update…</div>
+                    <div id="update-banner-sub" class="update-banner-sub"></div>
+                </div>
+                <button class="update-banner-close" onclick="dismissUpdateBanner()" title="Hide"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="update-banner-progress" class="update-banner-progress"><span></span></div>
+            <div id="update-banner-notes" class="update-notes" hidden></div>
+            <div id="update-banner-actions" class="update-banner-actions" hidden>
+                <button id="update-notes-toggle" class="btn btn-outline" onclick="toggleUpdateNotes()" hidden>What's new</button>
+                <div style="flex:1"></div>
+                <button class="btn btn-outline" onclick="dismissUpdateBanner()">Later</button>
+                <button id="update-restart-btn" class="btn" onclick="installUpdate()"><i class="fa-solid fa-rotate-right"></i> Restart now</button>
+            </div>
+        </div>
         <div id="toast" class="toast">Action Completed</div>
         <div class="status-bar"><span id="status-bar-msg">Ready</span><span><i class="fa-brands fa-electron"></i>
-                Timetracker v1.0.19</span></div>
+                Timetracker v1.0.20</span></div>
     </div>
 
     <script>
@@ -1151,16 +1170,120 @@
             }, 45 * 1000);
         };
 
-        // Listen for updates from Main process
-        api.on('update-available-ui', () => {
-            const dashBtn = document.getElementById('update-btn-dash');
-            if (dashBtn) dashBtn.style.display = 'flex';
-            const settingsCard = document.getElementById('update-card-settings');
-            if (settingsCard) settingsCard.style.display = 'block';
+        // ---- Software update (state comes from main.js: idle / downloading / ready) ----
+        // The update downloads in the background; a banner shows progress and,
+        // once it's ready, offers Restart now / Later. Nothing replaces the window.
+        let updateInfo = { status: 'idle' };
+        let updateBannerHidden = false;
+
+        // Hiding the "downloading" banner doesn't hide the "ready" one.
+        function updateDismissKey() { return 'tt-update-hidden-' + updateInfo.status; }
+
+        function escapeUpdateText(t) {
+            return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Release notes are Markdown from GitHub; show them as plain lines and bullets.
+        function renderUpdateNotes(md) {
+            const lines = String(md || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            let html = '', inList = false;
+            for (const raw of lines) {
+                const line = raw.replace(/\*\*|__|`/g, '');
+                const bullet = line.match(/^[-*+]\s+(.*)$/);
+                if (bullet) {
+                    if (!inList) { html += '<ul>'; inList = true; }
+                    html += '<li>' + escapeUpdateText(bullet[1]) + '</li>';
+                    continue;
+                }
+                if (inList) { html += '</ul>'; inList = false; }
+                const heading = line.match(/^#+\s*(.*)$/);
+                html += heading
+                    ? '<div class="update-notes-h">' + escapeUpdateText(heading[1]) + '</div>'
+                    : '<p>' + escapeUpdateText(line) + '</p>';
+            }
+            if (inList) html += '</ul>';
+            return html;
+        }
+
+        function renderUpdateState() {
+            const u = updateInfo;
+            const ready = u.status === 'ready';
+            const active = u.status === 'downloading' || ready;
+            const name = u.version ? 'v' + u.version : 'update';
+            const notesHtml = renderUpdateNotes(u.notes);
+
+            // Banner
+            const banner = document.getElementById('update-banner');
+            banner.hidden = !active || updateBannerHidden;
+            banner.classList.toggle('ready', ready);
+            document.getElementById('update-banner-icon').innerHTML = ready
+                ? '<i class="fa-solid fa-circle-check"></i>'
+                : '<i class="fa-solid fa-cloud-arrow-down"></i>';
+            document.getElementById('update-banner-title').textContent = ready
+                ? (u.version ? 'v' + u.version : 'A new version') + ' is ready to install'
+                : 'Downloading ' + name + '…';
+            document.getElementById('update-banner-sub').textContent = ready
+                ? 'Restart to finish. Your timer and data are kept. Choose Later and it installs the next time you open Timetracker.'
+                : 'You can keep working while it downloads.';
+            document.getElementById('update-banner-progress').hidden = ready;
+            document.getElementById('update-banner-actions').hidden = !ready;
+            const bannerNotes = document.getElementById('update-banner-notes');
+            if (bannerNotes.dataset.src !== (u.notes || '')) {
+                bannerNotes.innerHTML = notesHtml;
+                bannerNotes.dataset.src = u.notes || '';
+            }
+            if (!notesHtml || !ready) bannerNotes.hidden = true;
+            const notesToggle = document.getElementById('update-notes-toggle');
+            notesToggle.hidden = !notesHtml;
+            notesToggle.textContent = bannerNotes.hidden ? "What's new" : 'Hide notes';
+
+            // Dashboard button: brings the banner back after "Later".
+            document.getElementById('update-btn-dash').style.display = ready && updateBannerHidden ? 'flex' : 'none';
+            document.getElementById('update-btn-dash-label').textContent = u.version ? 'Update to v' + u.version : 'Update ready';
+
+            // Settings card
+            document.getElementById('update-card-settings').style.display = active ? 'block' : 'none';
+            document.getElementById('update-status-text').textContent = ready
+                ? name + ' downloaded, ready to install'
+                : 'Downloading ' + name + '…';
+            document.getElementById('update-settings-btn').style.display = ready ? 'flex' : 'none';
+            const settingsNotes = document.getElementById('update-settings-notes');
+            settingsNotes.innerHTML = notesHtml;
+            settingsNotes.style.display = notesHtml ? 'block' : 'none';
+
             const statusMsg = document.getElementById('status-bar-msg');
-            if (statusMsg) statusMsg.innerText = "Update Ready to Install";
-            showToast("New version downloaded!");
-        });
+            if (statusMsg && active) statusMsg.innerText = ready ? name + ' ready to install' : 'Downloading ' + name + '…';
+
+            // Keep toasts above the banner instead of behind it.
+            document.getElementById('toast').style.bottom = banner.hidden ? '' : (banner.offsetHeight + 49) + 'px';
+        }
+
+        function applyUpdateState(next) {
+            updateInfo = next || { status: 'idle' };
+            try { updateBannerHidden = sessionStorage.getItem(updateDismissKey()) === '1'; } catch (e) { updateBannerHidden = false; }
+            renderUpdateState();
+        }
+
+        function dismissUpdateBanner() {
+            updateBannerHidden = true;
+            try { sessionStorage.setItem(updateDismissKey(), '1'); } catch (e) { }
+            renderUpdateState();
+        }
+
+        function showUpdateBanner() {
+            updateBannerHidden = false;
+            try { sessionStorage.removeItem(updateDismissKey()); } catch (e) { }
+            renderUpdateState();
+        }
+
+        function toggleUpdateNotes() {
+            const notes = document.getElementById('update-banner-notes');
+            notes.hidden = !notes.hidden;
+            renderUpdateState();
+        }
+
+        api.on('update-status', applyUpdateState);
+        api.invoke('get-update-status').then(applyUpdateState).catch(() => { });
 
         function logout() {
             if (confirm("Are you sure you want to logout?")) {
@@ -1651,7 +1774,14 @@
             }
         }
 
-        function installUpdate() { api.send('restart-app'); }
+        function installUpdate() {
+            if (updateInfo.status !== 'ready') return;
+            saveState();
+            const btn = document.getElementById('update-restart-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Restarting…';
+            api.send('restart-app');
+        }
 
         function saveNotes() {
             api.invoke('save-session', 'dev-notes', document.getElementById('dev-notes').value);
