@@ -59,7 +59,7 @@
             <div id="work-timer-card" class="card hero">
                 <div class="hero-row">
                     <div class="hero-main">
-                        <div class="hero-status"><div class="state-pill"><span class="state-dot"></span><span id="status-text">Working</span></div><span id="work-timer-label">Work remaining</span></div>
+                        <div class="hero-status"><div class="state-pill"><span class="state-dot"></span><i class="fa-solid fa-circle-check state-done"></i><span id="status-text">Working</span></div><span id="work-timer-label">Work remaining</span></div>
                         <div id="work-timer" class="timer-big" role="timer">00:00:00</div>
                         <div class="hero-eta"><span class="eta-icon"><i class="fa-solid fa-alarm"></i><span id="eta-label" class="eta-tip"></span></span><b id="eta-display">--:--</b></div>
                     </div>
@@ -121,7 +121,7 @@
                 <div id="ended-summary" class="ended-summary">
                     <div><div class="timer-label">Worked</div><div id="ended-worked" class="ended-val">--</div></div>
                     <div><div class="timer-label">Break</div><div id="ended-break" class="ended-val">--</div></div>
-                    <div><div class="timer-label">Overtime</div><div id="ended-ot" class="ended-val" style="color:var(--success-color)">--</div></div>
+                    <div><div class="timer-label">Overtime</div><div id="ended-ot" class="ended-val" style="color:var(--over-color)">--</div></div>
                 </div>
                 <div style="display:flex; gap:10px;">
                     <button class="btn" style="flex:1;" onclick="resumeWork()"><i class="fa-solid fa-play"></i> Resume work</button>
@@ -165,7 +165,7 @@
                 <div class="page-actions"><button class="btn btn-outline btn-sm" onclick="exportHistoryCsv()"><i class="fa-solid fa-file-csv"></i> Export CSV</button></div></div>
             <div class="stat-tiles">
                 <div class="stat-tile"><div class="timer-label">This week</div><div id="ins-week" class="stat-tile-val">0h</div><div id="ins-week-sub" class="stat-tile-sub">--</div></div>
-                <div class="stat-tile"><div class="timer-label">Overtime</div><div id="ins-ot" class="stat-tile-val" style="color:var(--success-color)">0h</div><div class="stat-tile-sub">Last 30 days</div></div>
+                <div class="stat-tile"><div class="timer-label">Overtime</div><div id="ins-ot" class="stat-tile-val" style="color:var(--over-color)">0h</div><div class="stat-tile-sub">Last 30 days</div></div>
                 <div class="stat-tile"><div class="timer-label">Average per day</div><div id="ins-avg" class="stat-tile-val">0h</div><div id="ins-avg-sub" class="stat-tile-sub">--</div></div>
                 <div class="stat-tile"><div class="timer-label">Average punch-in</div><div id="ins-in" class="stat-tile-val">--:--</div><div id="ins-break-sub" class="stat-tile-sub">--</div></div>
             </div>
@@ -922,6 +922,7 @@
             document.getElementById('setup-screen').style.display = 'none';
             document.getElementById('ended-screen').classList.add('active');
             delete document.body.dataset.state;
+            document.body.classList.remove('overtime');
             const endedAt = state.endedAt ? new Date(state.endedAt) : new Date();
             document.getElementById('end-time-display').innerText = fmtClock(endedAt);
 
@@ -1128,7 +1129,7 @@
                 case 'END_DAY': return { icon: 'fa-solid fa-flag-checkered', color: '#f5a83d' };
                 case 'RESUME_WORK': return { icon: 'fa-solid fa-briefcase', color: '#3ecf8e' };
                 case 'Meeting': return { icon: 'fa-solid fa-users', color: '#ff9d7a' };
-                case 'OVERTIME_START': return { icon: 'fa-solid fa-bolt', color: '#3ecf8e' };
+                case 'OVERTIME_START': return { icon: 'fa-solid fa-bolt', color: '#5b9bff' };
                 case 'SYNC_TIME': return { icon: 'fa-solid fa-rotate', color: '#5b9bff' };
                 case 'EDIT_TIME':
                 case 'EDIT_BREAK': return { icon: 'fa-solid fa-pencil', color: '#8e8e96' };
@@ -1169,7 +1170,7 @@
             } else {
                 btn.innerHTML = '<i class="fa-solid fa-mug-hot"></i> Take Break';
                 btn.className = 'btn btn-outline btn-sm';
-                status.innerText = "Working";
+                status.innerText = document.body.classList.contains('overtime') ? 'Day completed' : 'Working';
             }
         }
 

@@ -220,6 +220,8 @@ kbd { padding: 2px 7px; background: var(--surface-3); border: 1px solid var(--bo
 .ds-state.in { background: color-mix(in srgb, var(--success-color) 14%, transparent); color: var(--success-color); }
 .ds-state.out { background: color-mix(in srgb, var(--out-color) 14%, transparent); color: var(--out-color); }
 .ds-badge { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 500; background: var(--surface-3); color: var(--text-secondary); vertical-align: middle; }
+.ds-badge.done { display: inline-flex; align-items: center; gap: 6px; background: var(--over-color); color: #000; font-weight: 600; }
+.ds-over { color: var(--over-color); }
 .ds-badge.warn { background: color-mix(in srgb, var(--warning-color) 14%, transparent); color: var(--warning-color); }
 .ds-badge.bad { background: color-mix(in srgb, var(--danger-color) 14%, transparent); color: var(--danger-color); }
 /* 1px gaps over the border color draw the cell dividers */
