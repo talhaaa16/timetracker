@@ -712,6 +712,18 @@
             </div>
 
             <div class="card">
+                <div class="timer-label"><i class="fa-solid fa-clock"></i> Display</div>
+                <div class="pref-list">
+                    <label class="pref-row"><span>Time format</span>
+                        <select class="tt-input tt-select" id="pref-timeFormat" onchange="setPref('timeFormat', this.value)">
+                            <option value="12h">12-hour (09:30 PM)</option>
+                            <option value="24h">24-hour (21:30)</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            <div class="card">
                 <div class="timer-label"><i class="fa-solid fa-window-maximize"></i> Window</div>
                 <div class="pref-list">
                     <label class="pref-row"><span>Keep window always on top</span><input type="checkbox" class="tt-switch" id="pref-alwaysOnTop" onchange="toggleAlwaysOnTop(this.checked)"></label>
@@ -755,7 +767,7 @@
             <div class="card">
                 <div class="timer-label">About</div>
                 <div style="margin-top:10px; font-size:13px; color:var(--text-secondary);">
-                    <p><strong>Timetracker Dev Edition</strong> v1.0.19</p>
+                    <p><strong>Timetracker Dev Edition</strong> v1.0.20</p>
                     <p style="margin-top:5px; color:var(--accent-color);">Built by Talha Shaikh</p>
                 </div>
             </div>
@@ -984,15 +996,6 @@
                         </div>
                     </div>
                     <div id="ds-user-line" class="ds-user-line"></div>
-                    <div class="ds-search">
-                        <div class="ds-search-box">
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                            <input type="text" id="ds-search-input" placeholder="Search employee by name or code…" autocomplete="off"
-                                oninput="dsOnSearchInput()" onfocus="dsOnSearchInput()" onkeydown="dsOnSearchKey(event)">
-                            <div id="ds-search-dropdown" class="ds-dropdown" style="display:none;"></div>
-                        </div>
-                        <div id="ds-viewing" class="ds-viewing" style="display:none;"></div>
-                    </div>
                     <div id="ds-error" class="ds-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></div>
 
                     <div id="ds-stats" class="ds-stats"></div>
@@ -1078,7 +1081,7 @@
         </div>
         <div id="toast" class="toast">Action Completed</div>
         <div class="status-bar"><span id="status-bar-msg">Ready</span><span><i class="fa-brands fa-electron"></i>
-                Timetracker v1.0.19</span></div>
+                Timetracker v1.0.20</span></div>
     </div>
 
     <script>
@@ -1165,6 +1168,24 @@
             }
         }
 
+        // Clock times (e.g. "09:05 PM" / "21:05") follow the 12h/24h choice in
+        // Settings. Defined here so it exists before features.js loads.
+        function getTimeFormat() {
+            if (typeof ttPrefs !== 'undefined' && ttPrefs.timeFormat) return ttPrefs.timeFormat;
+            try { return (JSON.parse(localStorage.getItem('tt-prefs-v1')) || {}).timeFormat || '12h'; } catch (e) { return '12h'; }
+        }
+
+        function fmtClock(date, { seconds = false, timeZone } = {}) {
+            const d = date instanceof Date ? date : new Date(date);
+            if (isNaN(d)) return '--';
+            return d.toLocaleTimeString('en-US', {
+                hour: '2-digit', minute: '2-digit',
+                ...(seconds ? { second: '2-digit' } : {}),
+                ...(timeZone ? { timeZone } : {}),
+                hourCycle: getTimeFormat() === '24h' ? 'h23' : 'h12'
+            });
+        }
+
         function formatTime(ms, isBreakTimer = false) {
             const isNegative = ms < 0;
             const absMs = Math.abs(ms);
@@ -1215,7 +1236,7 @@
         function renderPunchIn() {
             if (!state.punchInTime) return;
             const d = state.punchInTime instanceof Date ? state.punchInTime : new Date(state.punchInTime);
-            document.getElementById('punch-in-time').innerText = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('punch-in-time').innerText = fmtClock(d, { seconds: true });
             const src = document.getElementById('punch-in-source');
             if (src) {
                 if (state.punchInSource === 'devstree') {
@@ -1273,7 +1294,7 @@
             document.getElementById('work-timer-label').innerText = isOvertime ? 'Overtime' : 'Work Remaining';
             document.getElementById('eta-label').innerText = isOvertime ? 'Target hit: ' : 'ETA: ';
             document.getElementById('break-timer').innerText = formatTime(m.totalBreaks, true);
-            document.getElementById('eta-display').innerText = m.endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('eta-display').innerText = fmtClock(m.endTime);
 
             const fill = document.getElementById('day-progress-fill');
             fill.style.width = `${m.progress}%`;
@@ -1288,7 +1309,7 @@
             if (isOvertime && !state.overtimeStartedAt) {
                 state.overtimeStartedAt = m.endTime.toISOString();
                 saveState();
-                logEvent('OVERTIME_START', `Shift target reached at ${m.endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+                logEvent('OVERTIME_START', `Shift target reached at ${fmtClock(m.endTime)}`);
             }
 
             if (typeof onSessionTick === 'function') onSessionTick(m);
@@ -1325,7 +1346,7 @@
             document.getElementById('setup-screen').style.display = 'none';
             document.getElementById('ended-screen').classList.add('active');
             const endedAt = state.endedAt ? new Date(state.endedAt) : new Date();
-            document.getElementById('end-time-display').innerText = endedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('end-time-display').innerText = fmtClock(endedAt);
 
             const m = getSessionMetrics(endedAt);
             document.getElementById('ended-summary').style.display = m ? 'grid' : 'none';
@@ -1525,7 +1546,7 @@
             logContainer.innerHTML = todayLogs.map(log => {
                 const meta = getLogMeta(log.event_name);
                 return `<div class="log-item" style="border-left: 3px solid ${meta.color}; margin-bottom: 2px; background: rgba(255,255,255,0.02);">
-                <div class="log-time" style="font-size: 10px; min-width: 60px;">${new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                <div class="log-time" style="font-size: 10px; min-width: 60px;">${fmtClock(log.timestamp)}</div>
                 <div class="log-txt">
                     <i class="${meta.icon}" style="color: ${meta.color}; width: 20px;"></i>
                     <span style="color:white; font-weight:600; margin-right: 5px;">${log.event_name.replace('_', ' ')}</span>
@@ -1651,7 +1672,7 @@
 
             const taskLines = (typeof getTaskSummaryLines === 'function') ? getTaskSummaryLines() : [];
             const tasksBlock = taskLines.length ? `\n*Tasks:*\n${taskLines.join('\n')}` : '';
-            const summary = `*Today's Activity:*\n- Punched in at: ${state.punchInTime.toLocaleTimeString()}\n${activities || '- Worked on tasks'}\n- Status: Finished for the day${tasksBlock}`;
+            const summary = `*Today's Activity:*\n- Punched in at: ${fmtClock(state.punchInTime)}\n${activities || '- Worked on tasks'}\n- Status: Finished for the day${tasksBlock}`;
 
             api.copyText(summary);
             showToast("Summary copied to clipboard!");
@@ -1903,7 +1924,7 @@
 
         function addSyncHistory(success, count, error = null) {
             const historyList = document.getElementById('mewurk-history-list');
-            const timestamp = new Date().toLocaleTimeString();
+            const timestamp = fmtClock(new Date(), { seconds: true });
             const entry = document.createElement('div');
             entry.style.padding = '4px 0';
             entry.style.borderBottom = '1px solid var(--border-color)';
@@ -2040,7 +2061,7 @@
                 }
 
                 const prev = punchDate;
-                const fmt = d => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const fmt = d => fmtClock(d, { seconds: true });
                 state.punchInTime = firstInTime;
                 state.punchInSource = 'mewurk';
                 saveState();
@@ -2414,8 +2435,8 @@
                         // Start Break (Exact Time)
                         state.breakActive = true;
                         state.lastBreakStartTime = mewurkLogTime;
-                        logEvent('OUT', `(Mewurk) Clocked OUT at ${mewurkLogTime.toLocaleTimeString()}`);
-                        showToast(`Break Start: ${mewurkLogTime.toLocaleTimeString()}`);
+                        logEvent('OUT', `(Mewurk) Clocked OUT at ${fmtClock(mewurkLogTime, { seconds: true })}`);
+                        showToast(`Break Start: ${fmtClock(mewurkLogTime, { seconds: true })}`);
                     }
                     else if (!currentMewurkOut && state.breakActive) {
                         // End Break (Exact Time)
@@ -2426,8 +2447,8 @@
                         state.breakActive = false;
                         state.totalBreakTaken += durationMs;
                         state.lastBreakStartTime = null;
-                        logEvent('IN', `(Mewurk) Clocked IN at ${endTime.toLocaleTimeString()} (${durationMins}m)`);
-                        showToast(`Break End: ${endTime.toLocaleTimeString()}`);
+                        logEvent('IN', `(Mewurk) Clocked IN at ${fmtClock(endTime, { seconds: true })} (${durationMins}m)`);
+                        showToast(`Break End: ${fmtClock(endTime, { seconds: true })}`);
                     }
 
                     state.lastMewurkLogTime = mewurkLogTime ? mewurkLogTime.getTime() : null;
@@ -2448,7 +2469,7 @@
                 rVal.textContent = formatHms(remainingMs > 0 ? remainingMs : totalWorkMs - shiftTargetMs, true);
                 rLabel.textContent = remainingMs > 0 ? "Time Remaining" : "Overtime Active";
                 rVal.style.color = remainingMs > 0 ? "white" : "var(--success-color)";
-                fVal.textContent = finishesAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+                fVal.textContent = fmtClock(finishesAt, { seconds: true });
                 pBar.style.width = `${progress}%`;
                 sVal.textContent = `Spent: ${formatHms(totalWorkMs, true)}`;
                 if (bVal) bVal.textContent = `Break: ${formatHms(totalBreakMs, true)}`;
@@ -3087,12 +3108,7 @@
                 try {
                     // Ensure timeStr is UTC ISO format (e.g. 2026-02-25T02:43:29)
                     const date = new Date(timeStr.includes('Z') ? timeStr : timeStr + 'Z');
-                    return date.toLocaleTimeString('en-GB', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                        timeZone: 'Asia/Kolkata'
-                    }).replace(/^0/, '');
+                    return fmtClock(date, { timeZone: 'Asia/Kolkata' });
                 } catch (e) {
                     console.error('Time format error:', e);
                     return timeStr;
@@ -3202,7 +3218,7 @@
             });
             if (isToday && lastIn) workMs += Date.now() - lastIn;
 
-            const fmt = d => d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+            const fmt = d => d ? fmtClock(d) : '--:--';
             const stillIn = isToday && lastIn;
             el.innerHTML = `
                 <div class="mw-day-summary">

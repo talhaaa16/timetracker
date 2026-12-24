@@ -550,6 +550,14 @@
     border-bottom: none;
 }
 
+.tt-select {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 5px 8px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
 .tt-switch {
     appearance: none;
     -webkit-appearance: none;
@@ -870,32 +878,6 @@ kbd {
 .ds-gap.work { border-left-color: rgba(137, 209, 133, 0.45); }
 .ds-gap.away { border-left-color: rgba(246, 173, 85, 0.45); }
 .ds-gap.live span { color: var(--success-color); }
-.ds-search { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-.ds-search-box { position: relative; flex: 1 1 240px; }
-.ds-search-box > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--text-secondary); pointer-events: none; }
-.ds-search-box input {
-    box-sizing: border-box; width: 100%; padding: 9px 12px 9px 34px; font-size: 13px; font-family: var(--font-ui);
-    background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); outline: none;
-}
-.ds-search-box input:focus { border-color: var(--accent-color); box-shadow: 0 0 0 3px rgba(0, 122, 204, 0.2); }
-.ds-dropdown {
-    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 200; max-height: 280px; overflow-y: auto;
-    background: #252526; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-.ds-dd-item { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; cursor: pointer; font-size: 13px; }
-.ds-dd-item:hover, .ds-dd-item.active { background: rgba(0, 122, 204, 0.18); }
-.ds-dd-name { color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ds-dd-msg { padding: 10px 12px; font-size: 12px; color: var(--text-secondary); }
-.ds-dd-err { color: var(--danger-color); }
-.ds-viewing {
-    align-items: center; gap: 7px; padding: 6px 6px 6px 12px; border-radius: 999px; font-size: 12px;
-    background: rgba(0, 122, 204, 0.15); border: 1px solid rgba(0, 122, 204, 0.4); color: var(--text-primary);
-}
-.ds-chip-x {
-    border: none; border-radius: 999px; padding: 3px 9px; cursor: pointer; font-size: 11px; font-family: var(--font-ui);
-    background: rgba(255, 255, 255, 0.08); color: var(--text-primary);
-}
-.ds-chip-x:hover { background: rgba(255, 255, 255, 0.16); }
 @media (max-width: 520px) {
     .ds-wrap { padding: 0 12px; }
     .ds-tiles { grid-template-columns: repeat(2, 1fr); }

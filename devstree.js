@@ -35,11 +35,7 @@ let dsState = {
     date: null, // null = today
     lastData: null,
     loading: false,
-    timer: null,
-    viewing: null,     // { id, name, code } when looking at another employee
-    employees: null,   // cached employee list for the search box
-    employeesError: null,
-    searchIndex: 0
+    timer: null
 };
 
 // ---------- helpers ----------
@@ -53,7 +49,7 @@ function dsTime(iso, withSeconds = true) {
     if (!iso) return '--';
     const d = new Date(iso);
     if (isNaN(d)) return dsEsc(iso);
-    return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}), hour12: true });
+    return fmtClock(d, { seconds: withSeconds });
 }
 function dsMins(m) {
     if (m == null || isNaN(m)) return '--';
@@ -110,8 +106,6 @@ function dsRenderShell() {
     dateInput.value = dsState.date || today;
     document.getElementById('ds-today-btn').style.display = dsState.date ? 'inline-flex' : 'none';
 
-    dsRenderViewing();
-
     const u = dsState.user || {};
     const parts = [u.name, u.employeeCode, u.email].filter(Boolean).map(dsEsc);
     document.getElementById('ds-user-line').innerHTML = parts.length
@@ -152,8 +146,7 @@ async function dsLogout() {
     clearTimeout(dsState.timer);
     clearInterval(dsDashTimer);
     await dsApi.invoke('devstree-logout');
-    dsState = { ...dsState, signedIn: false, user: null, lastData: null, date: null, viewing: null, employees: null, employeesError: null };
-    document.getElementById('ds-search-input').value = '';
+    dsState = { ...dsState, signedIn: false, user: null, lastData: null, date: null };
     dsRenderShell();
     updateUIState();
     showToast('Signed out of Devstree');
@@ -179,10 +172,7 @@ async function dsLoad(silent = false) {
     }
     try {
         const date = dsState.date || dsTodayKey();
-        const v = dsState.viewing;
-        // The fallback employee list has no ids, so those are looked up by code via ?search=.
-        const target = !v ? undefined : (v.id != null ? { employeeId: v.id } : { search: v.code || v.name });
-        const res = await dsApi.invoke('devstree-attendance', date, target);
+        const res = await dsApi.invoke('devstree-attendance', date);
         if (!res.success) {
             if (res.status === 401) {
                 dsState.signedIn = false;
@@ -200,7 +190,7 @@ async function dsLoad(silent = false) {
         dsShowError('ds-error', null);
         dsState.lastData = res.data;
         dsRender(res.data);
-        document.getElementById('ds-updated').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('ds-updated').textContent = 'Updated ' + fmtClock(new Date());
     } catch (e) {
         dsShowError('ds-error', e.message);
     } finally {
@@ -210,19 +200,10 @@ async function dsLoad(silent = false) {
     }
 }
 
-// Picks the requested employee's row (admins may get every employee back).
+// Picks the signed-in user's row (admins may get every employee back).
 function dsPickRow(data) {
     const rows = (data && Array.isArray(data.rows)) ? data.rows : [];
     if (!rows.length) return null;
-    const v = dsState.viewing;
-    if (v) {
-        // Never fall back to an arbitrary row: a restricted role may get its
-        // own row back, which must not be shown as the colleague's.
-        return rows.find(r => v.id != null && String(r.employeeId ?? r.userId ?? r.id) === String(v.id))
-            || rows.find(r => v.code && String(r.employeeCode) === String(v.code))
-            || rows.find(r => !v.code && v.id == null && r.employeeName && r.employeeName.toLowerCase() === String(v.name).toLowerCase())
-            || null;
-    }
     const u = dsState.user || {};
     return rows.find(r => u.employeeId != null && String(r.employeeId ?? r.userId ?? r.id) === String(u.employeeId))
         || rows.find(r => u.employeeCode && r.employeeCode === u.employeeCode)
@@ -233,21 +214,12 @@ function dsPickRow(data) {
 function dsRender(data) {
     const row = dsPickRow(data);
     const isToday = !dsState.date;
-    const who = dsState.viewing ? (row && row.employeeName) || dsState.viewing.name : null;
-    document.getElementById('ds-day-title').textContent = (isToday
+    document.getElementById('ds-day-title').textContent = isToday
         ? "Today's Punches"
-        : 'Punches · ' + new Date(dsState.date + 'T00:00:00').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }))
-        + (who ? ` — ${who}` : '');
-
-    if (dsState.viewing && row) {
-        // Upgrade the chip with the canonical name/code from the API.
-        dsState.viewing.name = row.employeeName || dsState.viewing.name;
-        dsState.viewing.code = row.employeeCode || dsState.viewing.code;
-        dsRenderViewing();
-    }
+        : 'Punches · ' + new Date(dsState.date + 'T00:00:00').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
     // Fill in the name if the sign-in payload didn't have one.
-    if (!dsState.viewing && row && dsState.user && !dsState.user.name && row.employeeName) {
+    if (row && dsState.user && !dsState.user.name && row.employeeName) {
         dsState.user.name = row.employeeName;
         dsState.user.employeeCode = dsState.user.employeeCode || row.employeeCode;
         dsRenderShell();
@@ -291,10 +263,7 @@ function dsRenderTimeline(row) {
         ? [...row.punches].sort((a, b) => new Date(a.eventTime) - new Date(b.eventTime))
         : [];
     if (!punches.length) {
-        el.innerHTML = (!row && dsState.viewing)
-            ? `<div class="ds-empty"><i class="fa-solid fa-user-lock"></i><br>The server returned no attendance for <b>${dsEsc(dsState.viewing.name)}</b>.<br>
-               <span class="ds-muted">Either this employee doesn't exist, or your Devstree role can only see your own attendance.</span></div>`
-            : '<div class="ds-empty"><i class="fa-solid fa-fingerprint"></i><br>No punches on this day.</div>';
+        el.innerHTML = '<div class="ds-empty"><i class="fa-solid fa-fingerprint"></i><br>No punches on this day.</div>';
         return;
     }
 
@@ -327,151 +296,6 @@ function dsRenderTimeline(row) {
     el.innerHTML = `<div class="ds-timeline">${items.join('')}</div>`;
 }
 
-// ---------- employee search ----------
-async function dsEnsureEmployees() {
-    if (dsState.employees || dsState.employeesLoading) return;
-    dsState.employeesLoading = true;
-    try {
-        const res = await dsApi.invoke('devstree-employees');
-        if (res.success) {
-            dsState.employees = res.data;
-            dsState.employeesError = null;
-        } else if (res.status === 401) {
-            dsState.signedIn = false;
-            dsRenderShell();
-            dsShowError('ds-login-error', res.error);
-        } else {
-            dsState.employeesError = res.status === 403
-                ? "Your Devstree role can't list other employees."
-                : (res.error || 'Could not load employees');
-        }
-    } finally {
-        dsState.employeesLoading = false;
-    }
-}
-
-function dsSearchMatches(q) {
-    q = q.trim().toLowerCase();
-    const list = dsState.employees || [];
-    if (!q) return list.slice(0, 30);
-    return list.filter(e =>
-        e.name.toLowerCase().includes(q) ||
-        (e.code && String(e.code).toLowerCase().includes(q)) ||
-        (e.email && e.email.toLowerCase().includes(q)) ||
-        String(e.id) === q
-    ).slice(0, 30);
-}
-
-async function dsOnSearchInput() {
-    const dd = document.getElementById('ds-search-dropdown');
-    const q = document.getElementById('ds-search-input').value;
-    dsState.searchIndex = 0;
-    dd.style.display = 'block';
-    if (!dsState.employees && !dsState.employeesError) {
-        dd.innerHTML = '<div class="ds-dd-msg"><i class="fa-solid fa-spinner fa-spin"></i> Loading employees…</div>';
-        await dsEnsureEmployees();
-        // The user may have kept typing while the list loaded.
-        if (document.getElementById('ds-search-input').value !== q) return dsOnSearchInput();
-    }
-    dsRenderDropdown(q);
-}
-
-function dsRenderDropdown(q) {
-    const dd = document.getElementById('ds-search-dropdown');
-    const rawId = q.trim();
-    const idHint = /^\d+$/.test(rawId)
-        ? `<div class="ds-dd-msg">Press Enter to open employee ID <b>${dsEsc(rawId)}</b></div>` : '';
-    if (dsState.employeesError) {
-        dd.innerHTML = `<div class="ds-dd-msg ds-dd-err">${dsEsc(dsState.employeesError)}</div>${idHint}`;
-        return;
-    }
-    const matches = dsSearchMatches(q);
-    if (!matches.length) {
-        dd.innerHTML = `<div class="ds-dd-msg">No employees match "${dsEsc(q)}"</div>${idHint}`;
-        return;
-    }
-    // Restricted roles only get themselves back from the employee list.
-    const onlySelf = (dsState.employees || []).every(dsIsSelf);
-    const roleNote = onlySelf
-        ? '<div class="ds-dd-msg"><i class="fa-solid fa-lock"></i> Your Devstree role can only see your own attendance.</div>' : '';
-    dd.innerHTML = roleNote + matches.map((e, i) => `
-        <div class="ds-dd-item${i === dsState.searchIndex ? ' active' : ''}"
-             onmousedown="event.preventDefault(); dsSelectEmployee('${dsEsc(dsEmpKey(e))}')">
-            <span class="ds-dd-name">${dsEsc(e.name)}${dsIsSelf(e) ? ' <span class="ds-muted">(you)</span>' : ''}</span>
-            <span class="ds-muted">${dsEsc([e.code, e.id != null ? '#' + e.id : null].filter(Boolean).join(' · '))}</span>
-        </div>`).join('');
-}
-
-// Employees from the fallback list have a code but no id.
-function dsEmpKey(e) {
-    return e.id != null ? 'id:' + e.id : 'code:' + e.code;
-}
-
-function dsIsSelf(e) {
-    const u = dsState.user || {};
-    return (e.id != null && u.employeeId != null && String(e.id) === String(u.employeeId))
-        || (e.code && u.employeeCode && String(e.code) === String(u.employeeCode));
-}
-
-function dsOnSearchKey(ev) {
-    const q = ev.target.value;
-    const matches = dsState.employeesError ? [] : dsSearchMatches(q);
-    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
-        ev.preventDefault();
-        if (!matches.length) return;
-        const d = ev.key === 'ArrowDown' ? 1 : -1;
-        dsState.searchIndex = (dsState.searchIndex + d + matches.length) % matches.length;
-        dsRenderDropdown(q);
-    } else if (ev.key === 'Enter') {
-        ev.preventDefault();
-        if (matches.length) dsSelectEmployee(dsEmpKey(matches[Math.min(dsState.searchIndex, matches.length - 1)]));
-        else if (/^\d+$/.test(q.trim())) dsSelectEmployee('id:' + q.trim());
-    } else if (ev.key === 'Escape') {
-        dsCloseDropdown();
-        ev.target.blur();
-    }
-}
-
-function dsCloseDropdown() {
-    const dd = document.getElementById('ds-search-dropdown');
-    if (dd) dd.style.display = 'none';
-}
-
-// key is "id:<employeeId>" or "code:<employeeCode>" (see dsEmpKey).
-function dsSelectEmployee(key) {
-    const [kind, ...rest] = String(key).split(':');
-    const val = rest.join(':');
-    const emp = (dsState.employees || []).find(e => dsEmpKey(e) === key)
-        || { id: kind === 'id' ? val : null, code: kind === 'code' ? val : null, name: kind === 'id' ? `Employee #${val}` : val };
-    dsState.viewing = dsIsSelf(emp) ? null : { id: emp.id != null ? String(emp.id) : null, name: emp.name, code: emp.code };
-    const input = document.getElementById('ds-search-input');
-    input.value = '';
-    input.blur();
-    dsCloseDropdown();
-    dsRenderViewing();
-    dsLoad();
-}
-
-function dsClearViewing() {
-    dsState.viewing = null;
-    dsRenderViewing();
-    dsLoad();
-}
-
-function dsRenderViewing() {
-    const el = document.getElementById('ds-viewing');
-    if (!el) return;
-    const v = dsState.viewing;
-    if (!v) { el.style.display = 'none'; el.innerHTML = ''; return; }
-    el.style.display = 'flex';
-    el.innerHTML = `<i class="fa-solid fa-eye"></i> Viewing <b>${dsEsc(v.name)}</b>${v.code ? ` <span class="ds-muted">${dsEsc(v.code)}</span>` : ''}
-        <button class="ds-chip-x" onclick="dsClearViewing()" title="Back to my attendance"><i class="fa-solid fa-xmark"></i> Me</button>`;
-}
-
-document.addEventListener('blur', ev => {
-    if (ev.target && ev.target.id === 'ds-search-input') setTimeout(dsCloseDropdown, 120);
-}, true);
-
 // ===========================================================================
 // Dashboard sync: when signed in to Devstree, the main timer (punch-in time,
 // breaks, On Break / Working status) follows your Devstree face punches.
@@ -496,7 +320,7 @@ function getAttendanceSourceLabel() {
     return s === 'devstree' ? 'Devstree' : s === 'mewurk' ? 'Mewurk' : null;
 }
 
-// The signed-in user's own row, regardless of who the Devstree tab is viewing.
+// The signed-in user's own row.
 function dsPickSelfRow(data) {
     const rows = (data && Array.isArray(data.rows)) ? data.rows : [];
     const u = dsState.user || {};
@@ -512,7 +336,7 @@ function dsIsToday(d) {
 }
 
 function dsFmtClock(d) {
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return fmtClock(d, { seconds: true });
 }
 
 async function dsSyncDashboard({ manual = false } = {}) {
