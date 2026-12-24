@@ -1,130 +1,103 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
-
-    <!-- Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
+    <title>Timetracker</title>
+    <link rel="stylesheet" href="icons.css">
+    <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="features.css">
     <style>
-        :root {
-            --bg-color: #1e1e1e;
-            --card-bg: #2d2d2d;
-            --accent-color: #007acc;
-            --text-primary: #cccccc;
-            --border-color: #3e3e3e;
-        }
-
-        body {
-            font-family: Arial, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-primary);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-
-        .auth-card {
-            background: var(--card-bg);
-            padding: 30px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            width: 320px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-        }
-
-        h2 {
-            text-align: center;
-            color: white;
-            margin-bottom: 25px;
-        }
-
-        input {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 15px;
-            background: #1e1e1e;
-            border: 1px solid var(--border-color);
-            color: white;
-            border-radius: 4px;
-        }
-
-        input:focus {
-            border-color: var(--accent-color);
-            outline: none;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 12px;
-            background: var(--accent-color);
-            border: none;
-            border-radius: 4px;
-            color: white;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        .btn:disabled {
-            background: #444;
-            cursor: not-allowed;
-        }
-
-        .toggle-link {
-            text-align: center;
-            margin-top: 15px;
-            font-size: 13px;
-            color: var(--accent-color);
-            cursor: pointer;
-        }
-
-        .toggle-link:hover {
-            text-decoration: underline;
-        }
+        body { padding: 24px; overflow-y: auto; }
+        .login { width: 100%; max-width: 420px; margin: auto; padding: 36px; }
+        .login .brand-mark { width: 44px; height: 44px; margin-bottom: 24px; }
+        .login .panel-title { font-size: 26px; }
+        .login .panel-sub { margin-bottom: 26px; }
+        .login-field { position: relative; display: block; margin-bottom: 12px; }
+        .login-field > i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text-secondary); pointer-events: none; }
+        .login-field:focus-within > i { color: #fff; }
+        .login-field .tt-input { min-height: 50px; padding: 0 16px 0 46px; background: var(--bg-secondary); border-radius: 13px; font-size: 15px; }
+        .login-field .tt-input::placeholder { color: #8e8e96; }
+        .login-field #pass { padding-right: 50px; }
+        .login-field .card-tool { position: absolute; right: 9px; top: 9px; width: 32px; height: 32px; }
+        .login-field .card-tool[aria-pressed="true"] { color: var(--accent-color); }
+        .login-names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .login-names .tt-input { padding-left: 16px; }
+        .login .btn { min-height: 50px; margin-top: 10px; border-radius: 13px; font-size: 15px; }
+        .toggle-link { width: 100%; margin: 14px 0 -10px; padding: 8px; background: none; border: 0; color: var(--text-secondary); font-size: 14px; cursor: pointer; }
+        .toggle-link:hover { color: #fff; }
+        @media (max-width: 460px) { .login { padding: 26px 22px; } }
     </style>
 </head>
 
 <body>
-    <div class="auth-card">
-        <h2 id="auth-title">Welcome Back</h2>
+    <div class="bg-glow" aria-hidden="true"></div>
+    <div id="cursor-glow" class="cursor-glow" aria-hidden="true"><i></i></div>
+
+    <form class="card login" onsubmit="event.preventDefault(); startAuth();">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#fff"/><g stroke="#000" stroke-width="3.4" stroke-linecap="round"><line x1="16" y1="16" x2="21" y2="16"/><line x1="16" y1="16" x2="16" y2="6.4"/></g></svg>
+        <h1 id="auth-title" class="panel-title">Welcome Back</h1>
+        <p class="panel-sub">Track your shift, breaks and leave time.</p>
+
+        <div id="auth-error" class="ds-error" style="display:none;" role="alert"></div>
 
         <div id="signup-fields" style="display:none;">
-            <input id="fname" placeholder="First Name">
-            <input id="lname" placeholder="Last Name">
+            <div class="login-names">
+                <div class="login-field"><input id="fname" class="tt-input" placeholder="First name" aria-label="First name"></div>
+                <div class="login-field"><input id="lname" class="tt-input" placeholder="Last name" aria-label="Last name"></div>
+            </div>
         </div>
+        <div class="login-field"><i class="fa-solid fa-envelope"></i><input id="email" class="tt-input" placeholder="Email" aria-label="Email" autofocus></div>
+        <div class="login-field"><i class="fa-solid fa-lock"></i><input id="pass" class="tt-input" type="password" placeholder="Password" aria-label="Password">
+            <button id="show-pass" class="card-tool" type="button" onclick="togglePassword()" title="Show password" aria-label="Show password" aria-pressed="false"><i class="fa-solid fa-eye"></i></button></div>
 
-        <input id="email" placeholder="Email">
-        <input id="pass" type="password" placeholder="Password">
+        <button class="btn btn-block" id="auth-btn" type="submit">Login</button>
+        <button class="toggle-link" id="auth-toggle" type="button" onclick="onToggleMode()">New user? Create an account</button>
+    </form>
 
-        <button class="btn" id="auth-btn" onclick="startAuth()">Login</button>
-
-        <div class="toggle-link" onclick="toggleMode()">
-            New user? Create an account
-        </div>
-    </div>
-
-    <!-- Auth Logic -->
-
-    <!-- Auth Logic -->
+    <script src="look.js"></script>
     <script src="auth.js"></script>
-
     <script>
+        // Same look the user picked in Settings (saved on this computer by features.js).
+        let savedLook = {};
+        try { savedLook = JSON.parse(localStorage.getItem("tt-prefs-v1")) || {}; } catch (e) { /* use defaults */ }
+        lookApply({ ...LOOK_DEFAULTS, ...savedLook });
+
+        function togglePassword() {
+            const input = document.getElementById("pass"), btn = document.getElementById("show-pass");
+            const show = input.type === "password";
+            input.type = show ? "text" : "password";
+            btn.setAttribute("aria-pressed", show);
+            btn.title = show ? "Hide password" : "Show password";
+            input.focus();
+        }
+
+        function showAuthError(message) {
+            const el = document.getElementById("auth-error");
+            el.textContent = message || "";
+            el.style.display = message ? "block" : "none";
+        }
+
+        function onToggleMode() {
+            toggleMode();
+            showAuthError("");
+            document.getElementById("auth-toggle").innerText = isLoginMode
+                ? "New user? Create an account"
+                : "Already have an account? Log in";
+        }
+
         async function startAuth() {
             const btn = document.getElementById("auth-btn");
             const oldText = btn.innerText;
 
             btn.disabled = true;
             btn.innerText = "Authenticating...";
+            showAuthError("");
 
             try {
                 await handleAuth();
             } catch (e) {
-                alert(
-                    e.message || "Authentication failed"
-                );
+                showAuthError(e.message || "Authentication failed");
             } finally {
                 btn.disabled = false;
                 btn.innerText = oldText;
