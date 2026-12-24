@@ -61,6 +61,7 @@ const TT_DEFAULT_PREFS = {
     timeFormat: '12h',
     sidebarCollapsed: false,
     trackStyle: 'outline',
+    overColor: '#5b9bff',
     ...LOOK_DEFAULTS
 };
 let ttPrefs = { ...TT_DEFAULT_PREFS, ...ttLoadJson(TT_PREF_KEY, {}) };
