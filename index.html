@@ -207,6 +207,16 @@
                                 <button class="swatch" data-value="rose" style="--sw:#ff7eb0" title="Rose" aria-label="Rose accent" onclick="setPref('accent','rose')"></button>
                                 <button class="swatch" data-value="white" style="--sw:#f2f2f4" title="White" aria-label="White accent" onclick="setPref('accent','white')"></button>
                             </div></div>
+                            <div class="pref-row"><span>Overtime color<small>Used once your shift is done, like <b class="over-demo">+00:43</b></small></span><div class="swatches" id="over-swatches">
+                                <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue" aria-label="Blue overtime" onclick="setPref('overColor','#5b9bff')"></button>
+                                <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal" aria-label="Teal overtime" onclick="setPref('overColor','#35c9d6')"></button>
+                                <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet" aria-label="Violet overtime" onclick="setPref('overColor','#a78bfa')"></button>
+                                <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose" aria-label="Rose overtime" onclick="setPref('overColor','#ff7eb0')"></button>
+                                <button class="swatch" data-value="#ff6961" style="--sw:#ff6961" title="Red" aria-label="Red overtime" onclick="setPref('overColor','#ff6961')"></button>
+                                <button class="swatch" data-value="#ff9350" style="--sw:#ff9350" title="Orange" aria-label="Orange overtime" onclick="setPref('overColor','#ff9350')"></button>
+                                <button class="swatch" data-value="#ffffff" style="--sw:#ffffff" title="White" aria-label="White overtime" onclick="setPref('overColor','#ffffff')"></button>
+                                <label class="swatch swatch-custom" title="Pick any color"><input type="color" id="pref-overColor" aria-label="Pick any overtime color" oninput="setPref('overColor', this.value)"></label>
+                            </div></div>
                             <div class="pref-row"><span>Time bar<small>The bar with your work and break blocks</small></span><div class="pick" id="track-pick">
                                 <button class="pick-tile" data-track="outline" onclick="setPref('trackStyle', 'outline')"><i class="pick-view bar"></i>Outline</button>
                                 <button class="pick-tile" data-track="filled" onclick="setPref('trackStyle', 'filled')"><i class="pick-view bar solid"></i>Filled</button>
@@ -1129,7 +1139,7 @@
                 case 'END_DAY': return { icon: 'fa-solid fa-flag-checkered', color: '#f5a83d' };
                 case 'RESUME_WORK': return { icon: 'fa-solid fa-briefcase', color: '#3ecf8e' };
                 case 'Meeting': return { icon: 'fa-solid fa-users', color: '#ff9d7a' };
-                case 'OVERTIME_START': return { icon: 'fa-solid fa-bolt', color: '#5b9bff' };
+                case 'OVERTIME_START': return { icon: 'fa-solid fa-bolt', color: 'var(--over-color)' };
                 case 'SYNC_TIME': return { icon: 'fa-solid fa-rotate', color: '#5b9bff' };
                 case 'EDIT_TIME':
                 case 'EDIT_BREAK': return { icon: 'fa-solid fa-pencil', color: '#8e8e96' };

@@ -28,9 +28,9 @@
     --in-color: var(--success-color);
     --out-color: var(--danger-color);
     --pause-color: var(--warning-color);
-    --over-color: #5b9bff; /* fixed, so it stands out with every accent */
+    --over-color: #5b9bff; /* set from the overColor preference */
 
-    /* Follows the session: working -> green, break -> yellow, overtime -> blue */
+    /* Follows the session: working -> green, break -> yellow, overtime -> its own color */
     --state-color: var(--in-color);
 
     --radius: 14px;
