@@ -5,8 +5,8 @@ const { MongoClient, ObjectId } = require("mongodb");
 const bcrypt = require("bcryptjs");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
-let mongoClient = null;
 let mongoDb = null;
+let mongoConnecting = null;
 
 // Production builds read the (restricted) database URL from app-config.json,
 // which is bundled with the app. Secrets like GITHUB_TOKEN never ship.
@@ -20,14 +20,27 @@ function readAppConfig() {
 
 const mongoUrl = readAppConfig().mongodbUrl || process.env.MONGODB_CLUSTER_URL;
 
-if (mongoUrl) {
-    mongoClient = new MongoClient(mongoUrl);
-    mongoClient.connect()
-        .then(() => {
-            mongoDb = mongoClient.db("timetracker");
-            console.log("✔ Connected to MongoDB successfully");
-        })
-        .catch(err => console.error("❌ MongoDB connection failed:", err.message));
+// Connects on first use, so people who sign in with Google never touch the
+// online database. Resolves to null when it can't be reached; the next call
+// tries again.
+function connectOnline() {
+    if (mongoDb || !mongoUrl) return Promise.resolve(mongoDb);
+    if (!mongoConnecting) {
+        const client = new MongoClient(mongoUrl, { serverSelectionTimeoutMS: 10000 });
+        mongoConnecting = client.connect()
+            .then(() => {
+                mongoDb = client.db("timetracker");
+                console.log("✔ Connected to MongoDB successfully");
+                return mongoDb;
+            })
+            .catch(err => {
+                console.error("❌ MongoDB connection failed:", err.message);
+                client.close().catch(() => { });
+                return null;
+            })
+            .finally(() => { mongoConnecting = null; });
+    }
+    return mongoConnecting;
 }
 
 let dbPath;
@@ -61,6 +74,11 @@ db.exec(`
     updated_at TEXT,
     PRIMARY KEY (uid, date)
   );
+
+  CREATE TABLE IF NOT EXISTS accounts (
+    identity TEXT PRIMARY KEY,
+    uid TEXT NOT NULL
+  );
 `);
 
 // Safely add uid column for existing users (will throw if it already exists, which is fine)
@@ -71,7 +89,27 @@ try {
 }
 
 module.exports = {
+  connectOnline,
+
+  // Which local uid belongs to an identity ("email:…" or "devstree:…"). Kept
+  // outside the session table so it survives logout: someone who used email
+  // login before still finds their history after switching to Google.
+  linkAccount: (identities, uid) => {
+    const stmt = db.prepare("INSERT OR IGNORE INTO accounts (identity, uid) VALUES (?, ?)");
+    identities.forEach(identity => stmt.run(identity, uid));
+  },
+
+  findAccount: (identities) => {
+    const stmt = db.prepare("SELECT uid FROM accounts WHERE identity = ?");
+    for (const identity of identities) {
+      const row = stmt.get(identity);
+      if (row) return row.uid;
+    }
+    return null;
+  },
+
   login: async (email, password) => {
+      await connectOnline();
       if (!mongoDb) return { success: false, error: "MongoDB not connected" };
       const user = await mongoDb.collection("users").findOne({ email });
       if (!user) return { success: false, error: "User not found" };
@@ -91,6 +129,7 @@ module.exports = {
   },
 
   signup: async (email, password, firstName, lastName) => {
+      await connectOnline();
       if (!mongoDb) return { success: false, error: "MongoDB not connected" };
       
       const existing = await mongoDb.collection("users").findOne({ email });
@@ -116,13 +155,16 @@ module.exports = {
       };
   },
 
-  addLog: async (name, details = "", uid = null) => {
+  // online: false keeps the entry on this computer only.
+  addLog: async (name, details = "", uid = null, online = true) => {
     const isoTimestamp = new Date().toISOString();
 
     const stmt = db.prepare(
       "INSERT INTO logs (uid, event_name, details, timestamp) VALUES (?, ?, ?, ?)"
     );
     const info = stmt.run(uid, name, details, isoTimestamp);
+
+    if (!online) return { id: info.lastInsertRowid, timestamp: isoTimestamp };
 
     if (uid && mongoDb) {
       try {
@@ -187,6 +229,7 @@ module.exports = {
     db.prepare("DELETE FROM logs").run();
     db.prepare("DELETE FROM session").run();
     db.prepare("DELETE FROM day_history").run();
+    db.prepare("DELETE FROM accounts").run();
     db.prepare("VACUUM").run();
   },
 
