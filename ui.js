@@ -7,10 +7,19 @@
 // ---------- Appearance ----------
 const uiNarrow = window.matchMedia('(max-width: 900px)');
 
+// Lightens a color until it is easy to read on black (contrast of at least 4.5).
+function uiReadable(hex) {
+    let rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const luminance = () => rgb.map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+        .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    while (luminance() < .18) rgb = rgb.map(v => v + (255 - v) * .08);
+    return `rgb(${rgb.map(Math.round).join(', ')})`;
+}
+
 function uiApplyAppearance() {
     lookApply(ttPrefs);
     const cursorColor = ttPrefs.cursorColor || ttPrefs.glowColor;
-    for (const [group, value] of [['accent', ttPrefs.accent], ['glow', ttPrefs.glowColor], ['cursor', cursorColor]]) {
+    for (const [group, value] of [['accent', ttPrefs.accent], ['glow', ttPrefs.glowColor], ['cursor', cursorColor], ['over', ttPrefs.overColor]]) {
         const all = [...document.querySelectorAll(`#${group}-swatches [data-value]`)];
         all.forEach(b => {
             b.classList.toggle('active', b.dataset.value === value);
@@ -22,6 +31,8 @@ function uiApplyAppearance() {
     for (const key of ['glassLevel', 'bgGlowLevel', 'cursorGlowLevel']) document.getElementById('out-' + key).textContent = `${ttPrefs[key]}%`;
     document.getElementById('pref-glowColor').value = ttPrefs.glowColor;
     document.getElementById('pref-cursorColor').value = cursorColor;
+    document.getElementById('pref-overColor').value = ttPrefs.overColor;
+    document.documentElement.style.setProperty('--over-color', uiReadable(ttPrefs.overColor));
     document.body.classList.toggle('track-outline', ttPrefs.trackStyle === 'outline');
     document.querySelectorAll('#time-format .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.format === ttPrefs.timeFormat));
     document.querySelectorAll('#track-pick .pick-tile').forEach(b => b.setAttribute('aria-pressed', b.dataset.track === ttPrefs.trackStyle));
@@ -42,7 +53,7 @@ function uiSettingsTab(name) {
     document.querySelectorAll('.set-pages > section').forEach(s => { s.hidden = s.dataset.tab !== name; });
 }
 
-const UI_LOOK_PREFS = new Set(['accent', 'timeFormat', 'trackStyle', 'sidebarCollapsed', 'liquidGlass', 'glassLevel', 'glowColor', 'bgGlow', 'bgGlowLevel', 'cursorGlowLevel', 'cursorColor', 'cursorDots']);
+const UI_LOOK_PREFS = new Set(['accent', 'overColor', 'timeFormat', 'trackStyle', 'sidebarCollapsed', 'liquidGlass', 'glassLevel', 'glowColor', 'bgGlow', 'bgGlowLevel', 'cursorGlowLevel', 'cursorColor', 'cursorDots']);
 
 // Called by setPref() for every change.
 function uiOnPrefChanged(key) {
@@ -225,12 +236,14 @@ async function uiRenderWeek() {
 // Called every second by updateDashboard().
 function uiOnTick(m, isOvertime) {
     document.body.dataset.state = state.breakActive ? 'break' : isOvertime ? 'overtime' : 'working';
-    document.getElementById('nav-live-time').textContent = formatTime(isOvertime ? m.overtimeMs : m.remainingMs).slice(0, 5);
+    document.body.classList.toggle('overtime', isOvertime);
+    document.getElementById('status-text').textContent = state.breakActive ? 'On Break' : isOvertime ? 'Day completed' : 'Working';
+    document.getElementById('nav-live-time').textContent = (isOvertime ? '+' : '') + formatTime(isOvertime ? m.overtimeMs : m.remainingMs).slice(0, 5);
     document.getElementById('nav-live-label').textContent = state.breakActive ? 'on break' : isOvertime ? 'overtime' : 'left';
 
     document.getElementById('timeline-break').textContent = formatDurationShort(m.totalBreaks);
     document.getElementById('timeline-left-label').textContent = isOvertime ? 'Overtime' : 'Left';
-    document.getElementById('timeline-left').textContent = formatDurationShort(isOvertime ? m.overtimeMs : m.remainingMs);
+    document.getElementById('timeline-left').textContent = (isOvertime ? '+' : '') + formatDurationShort(isOvertime ? m.overtimeMs : m.remainingMs);
     uiRenderDayTrack(m);
     uiTickFeed();
     if (Date.now() - uiWeekAt > 60000) uiRenderWeek();

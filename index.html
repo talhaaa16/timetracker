@@ -59,7 +59,7 @@
             <div id="work-timer-card" class="card hero">
                 <div class="hero-row">
                     <div class="hero-main">
-                        <div class="hero-status"><div class="state-pill"><span class="state-dot"></span><span id="status-text">Working</span></div><span id="work-timer-label">Work remaining</span></div>
+                        <div class="hero-status"><div class="state-pill"><span class="state-dot"></span><i class="fa-solid fa-circle-check state-done"></i><span id="status-text">Working</span></div><span id="work-timer-label">Work remaining</span></div>
                         <div id="work-timer" class="timer-big" role="timer">00:00:00</div>
                         <div class="hero-eta"><span class="eta-icon"><i class="fa-solid fa-alarm"></i><span id="eta-label" class="eta-tip"></span></span><b id="eta-display">--:--</b></div>
                     </div>
@@ -121,7 +121,7 @@
                 <div id="ended-summary" class="ended-summary">
                     <div><div class="timer-label">Worked</div><div id="ended-worked" class="ended-val">--</div></div>
                     <div><div class="timer-label">Break</div><div id="ended-break" class="ended-val">--</div></div>
-                    <div><div class="timer-label">Overtime</div><div id="ended-ot" class="ended-val" style="color:var(--success-color)">--</div></div>
+                    <div><div class="timer-label">Overtime</div><div id="ended-ot" class="ended-val" style="color:var(--over-color)">--</div></div>
                 </div>
                 <div style="display:flex; gap:10px;">
                     <button class="btn" style="flex:1;" onclick="resumeWork()"><i class="fa-solid fa-play"></i> Resume work</button>
@@ -165,7 +165,7 @@
                 <div class="page-actions"><button class="btn btn-outline btn-sm" onclick="exportHistoryCsv()"><i class="fa-solid fa-file-csv"></i> Export CSV</button></div></div>
             <div class="stat-tiles">
                 <div class="stat-tile"><div class="timer-label">This week</div><div id="ins-week" class="stat-tile-val">0h</div><div id="ins-week-sub" class="stat-tile-sub">--</div></div>
-                <div class="stat-tile"><div class="timer-label">Overtime</div><div id="ins-ot" class="stat-tile-val" style="color:var(--success-color)">0h</div><div class="stat-tile-sub">Last 30 days</div></div>
+                <div class="stat-tile"><div class="timer-label">Overtime</div><div id="ins-ot" class="stat-tile-val" style="color:var(--over-color)">0h</div><div class="stat-tile-sub">Last 30 days</div></div>
                 <div class="stat-tile"><div class="timer-label">Average per day</div><div id="ins-avg" class="stat-tile-val">0h</div><div id="ins-avg-sub" class="stat-tile-sub">--</div></div>
                 <div class="stat-tile"><div class="timer-label">Average punch-in</div><div id="ins-in" class="stat-tile-val">--:--</div><div id="ins-break-sub" class="stat-tile-sub">--</div></div>
             </div>
@@ -206,6 +206,16 @@
                                 <button class="swatch" data-value="violet" style="--sw:#a78bfa" title="Violet" aria-label="Violet accent" onclick="setPref('accent','violet')"></button>
                                 <button class="swatch" data-value="rose" style="--sw:#ff7eb0" title="Rose" aria-label="Rose accent" onclick="setPref('accent','rose')"></button>
                                 <button class="swatch" data-value="white" style="--sw:#f2f2f4" title="White" aria-label="White accent" onclick="setPref('accent','white')"></button>
+                            </div></div>
+                            <div class="pref-row"><span>Overtime color<small>Used once your shift is done, like <b class="over-demo">+00:43</b></small></span><div class="swatches" id="over-swatches">
+                                <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue" aria-label="Blue overtime" onclick="setPref('overColor','#5b9bff')"></button>
+                                <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal" aria-label="Teal overtime" onclick="setPref('overColor','#35c9d6')"></button>
+                                <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet" aria-label="Violet overtime" onclick="setPref('overColor','#a78bfa')"></button>
+                                <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose" aria-label="Rose overtime" onclick="setPref('overColor','#ff7eb0')"></button>
+                                <button class="swatch" data-value="#ff6961" style="--sw:#ff6961" title="Red" aria-label="Red overtime" onclick="setPref('overColor','#ff6961')"></button>
+                                <button class="swatch" data-value="#ff9350" style="--sw:#ff9350" title="Orange" aria-label="Orange overtime" onclick="setPref('overColor','#ff9350')"></button>
+                                <button class="swatch" data-value="#ffffff" style="--sw:#ffffff" title="White" aria-label="White overtime" onclick="setPref('overColor','#ffffff')"></button>
+                                <label class="swatch swatch-custom" title="Pick any color"><input type="color" id="pref-overColor" aria-label="Pick any overtime color" oninput="setPref('overColor', this.value)"></label>
                             </div></div>
                             <div class="pref-row"><span>Time bar<small>The bar with your work and break blocks</small></span><div class="pick" id="track-pick">
                                 <button class="pick-tile" data-track="outline" onclick="setPref('trackStyle', 'outline')"><i class="pick-view bar"></i>Outline</button>
@@ -473,7 +483,7 @@
                         <p>Your face-attendance punches from Devstree Resource Management. Sign in with your <b>@devstree.in</b> / <b>@devstree.com</b> Google account.</p>
                         <div id="ds-login-error" class="ds-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></div>
                         <button id="ds-login-btn" class="ds-google-btn" onclick="dsLogin()">
-                            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#3ecf8e" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
                             <span>Continue with Google</span>
                         </button>
                         <div class="ds-hint">A Devstree sign-in window will open. Close it to cancel.</div>
@@ -922,6 +932,7 @@
             document.getElementById('setup-screen').style.display = 'none';
             document.getElementById('ended-screen').classList.add('active');
             delete document.body.dataset.state;
+            document.body.classList.remove('overtime');
             const endedAt = state.endedAt ? new Date(state.endedAt) : new Date();
             document.getElementById('end-time-display').innerText = fmtClock(endedAt);
 
@@ -1128,7 +1139,7 @@
                 case 'END_DAY': return { icon: 'fa-solid fa-flag-checkered', color: '#f5a83d' };
                 case 'RESUME_WORK': return { icon: 'fa-solid fa-briefcase', color: '#3ecf8e' };
                 case 'Meeting': return { icon: 'fa-solid fa-users', color: '#ff9d7a' };
-                case 'OVERTIME_START': return { icon: 'fa-solid fa-bolt', color: '#3ecf8e' };
+                case 'OVERTIME_START': return { icon: 'fa-solid fa-bolt', color: 'var(--over-color)' };
                 case 'SYNC_TIME': return { icon: 'fa-solid fa-rotate', color: '#5b9bff' };
                 case 'EDIT_TIME':
                 case 'EDIT_BREAK': return { icon: 'fa-solid fa-pencil', color: '#8e8e96' };
@@ -1169,7 +1180,7 @@
             } else {
                 btn.innerHTML = '<i class="fa-solid fa-mug-hot"></i> Take Break';
                 btn.className = 'btn btn-outline btn-sm';
-                status.innerText = "Working";
+                status.innerText = document.body.classList.contains('overtime') ? 'Day completed' : 'Working';
             }
         }
 

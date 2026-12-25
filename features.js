@@ -61,6 +61,7 @@ const TT_DEFAULT_PREFS = {
     timeFormat: '12h',
     sidebarCollapsed: false,
     trackStyle: 'outline',
+    overColor: '#5b9bff',
     ...LOOK_DEFAULTS
 };
 let ttPrefs = { ...TT_DEFAULT_PREFS, ...ttLoadJson(TT_PREF_KEY, {}) };
@@ -720,7 +721,7 @@ async function renderInsights() {
                 <span>${t(e.punchIn)}</span>
                 <span>${formatDurationShort(e.workedMs || 0)}</span>
                 <span>${formatDurationShort(e.breakMs || 0)}</span>
-                <span style="color:${e.overtimeMs > 0 ? 'var(--success-color)' : 'var(--text-secondary)'};">${e.overtimeMs > 0 ? '+' + formatDurationShort(e.overtimeMs) : '—'}</span>
+                <span style="color:${e.overtimeMs > 0 ? 'var(--over-color)' : 'var(--text-secondary)'};">${e.overtimeMs > 0 ? '+' + formatDurationShort(e.overtimeMs) : '—'}</span>
             </div>`;
         }).join('');
 }

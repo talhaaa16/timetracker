@@ -73,12 +73,67 @@ function restoreSavedLogin() {
         if (saved && saved.uid) {
             currentUser = saved;
             console.log("Restored saved login for:", saved.email);
+            onSignedIn();
             return true;
         }
     } catch (e) {
         console.error("Could not restore saved login:", e);
     }
     return false;
+}
+
+// Google accounts keep everything on this computer; email accounts also copy
+// their activity to the online database.
+function isGoogleUser() {
+    return !!currentUser && currentUser.provider === "google";
+}
+
+function accountIdentities({ employeeId, email } = {}) {
+    return [
+        employeeId != null && `devstree:${employeeId}`,
+        email && `email:${email.toLowerCase()}`
+    ].filter(Boolean);
+}
+
+function onSignedIn() {
+    if (isGoogleUser()) return;
+    db.connectOnline();
+    // Remember who this uid belongs to, so signing in with Google later finds
+    // the same local history.
+    db.linkAccount([...accountIdentities(currentUser), ...accountIdentities(getDevstreeAuth() || {})], currentUser.uid);
+}
+
+// "Continue with Google" on the login page: one Devstree sign-in opens the app
+// and connects the attendance punches.
+async function googleLogin() {
+    const res = await devstreeLogin();
+    if (!res.success) return res;
+
+    const { employeeId, email, name } = res.user;
+    const identities = accountIdentities(res.user);
+    if (!identities.length) {
+        await devstreeLogout();
+        return { success: false, error: "Devstree didn't say who you are. Please try again." };
+    }
+
+    const [firstName, ...rest] = (name || email || `Employee ${employeeId}`).split(" ");
+    currentUser = {
+        uid: db.findAccount(identities) || identities[0],
+        email: email || "",
+        firstName,
+        lastName: rest.join(" "),
+        provider: "google"
+    };
+    db.linkAccount(identities, currentUser.uid);
+    db.setSession(AUTH_USER_KEY, currentUser);
+    openDashboard();
+    return { success: true };
+}
+
+function openDashboard() {
+    mainWindow
+        .loadFile(path.join(__dirname, "index.html"))
+        .catch(err => console.error("Failed to load index.html:", err));
 }
 
 ipcMain.on("auth-success", (_, userData) => {
@@ -91,11 +146,11 @@ ipcMain.on("auth-success", (_, userData) => {
         firstName: userData.firstName || "",
         lastName: userData.lastName || ""
     };
-    if (db) db.setSession(AUTH_USER_KEY, currentUser);
-
-    mainWindow
-        .loadFile(path.join(__dirname, "index.html"))
-        .catch(err => console.error("Failed to load index.html:", err));
+    if (db) {
+        db.setSession(AUTH_USER_KEY, currentUser);
+        onSignedIn();
+    }
+    openDashboard();
 });
 
 
@@ -228,6 +283,8 @@ app.whenReady().then(() => {
         return await db.signup(email, password, firstName, lastName);
     });
 
+    ipcMain.handle("google-login", () => googleLogin());
+
     ipcMain.handle("log-event", async (_, name, details) => {
         if (!currentUser || !currentUser.uid) {
             console.warn(
@@ -240,7 +297,7 @@ app.whenReady().then(() => {
             `Logging event "${name}" for UID: ${currentUser.uid}`
         );
 
-        return db.addLog(name, details, currentUser.uid);
+        return db.addLog(name, details, currentUser.uid, !isGoogleUser());
     });
 
     ipcMain.handle("get-logs", () => {
@@ -402,6 +459,7 @@ function devstreeLogin() {
                 if (auth && auth.token) {
                     const saved = { ...auth, signedInAt: new Date().toISOString() };
                     db.setSession(DEVSTREE_AUTH_KEY, saved);
+                    if (currentUser) onSignedIn();
                     finish({ success: true, user: publicDevstreeUser(saved) });
                 }
             } catch (_) { /* page navigating; try again next tick */ }
