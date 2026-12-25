@@ -4,35 +4,61 @@
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;">
-    <link rel="stylesheet" href="icons.css">
-    <link rel="stylesheet" href="theme.css">
-    <link rel="stylesheet" href="features.css">
+    <link rel="stylesheet" href="styles/icons.css">
+    <link rel="stylesheet" href="styles/theme.css">
+    <link rel="stylesheet" href="styles/features.css">
+    <link rel="stylesheet" href="styles/characters.css">
 </head>
 
 <body data-view="dashboard">
     <div class="bg-glow" aria-hidden="true"></div>
+    <div class="bg-pattern" aria-hidden="true"></div>
+    <div id="bg-character" class="bg-character" aria-hidden="true"></div>
     <div id="cursor-glow" class="cursor-glow" aria-hidden="true"><i></i></div>
     <nav class="sidebar" aria-label="Main">
         <div id="nav-indicator" class="nav-indicator"></div>
         <div class="brand">
-            <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#fff"/><g stroke="#000" stroke-width="3.4" stroke-linecap="round"><line id="mark-hour" x1="16" y1="16" x2="16" y2="10"/><line id="mark-minute" x1="16" y1="16" x2="16" y2="6.4"/></g></svg>
+            <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+                <circle cx="16" cy="16" r="15" fill="#fff" />
+                <g stroke="#000" stroke-width="3.4" stroke-linecap="round">
+                    <line id="mark-hour" x1="16" y1="16" x2="16" y2="10" />
+                    <line id="mark-minute" x1="16" y1="16" x2="16" y2="6.4" />
+                </g>
+            </svg>
             <span class="brand-name">Timetracker</span>
-            <button class="nav-toggle" onclick="toggleSidebar()" title="Collapse or expand sidebar" aria-label="Collapse or expand sidebar"><i class="fa-solid fa-table-columns"></i></button>
+            <button class="nav-toggle" onclick="toggleSidebar()" title="Collapse or expand sidebar"
+                aria-label="Collapse or expand sidebar"><i class="fa-solid fa-table-columns"></i></button>
         </div>
-        <button class="nav-icon active" data-view="dashboard" onclick="switchView('dashboard')" title="Dashboard (Ctrl+1)"><i class="fa-solid fa-stopwatch"></i><span class="nav-text">Dashboard</span><span class="nav-key">Ctrl 1</span></button>
-        <button class="nav-icon" data-view="logs" onclick="switchView('logs')" title="Activity (Ctrl+2)"><i class="fa-solid fa-list-ul"></i><span class="nav-text">Activity</span><span class="nav-key">Ctrl 2</span></button>
-        <button class="nav-icon" data-view="insights" onclick="switchView('insights')" title="Insights (Ctrl+3)"><i class="fa-solid fa-chart-column"></i><span class="nav-text">Insights</span><span class="nav-key">Ctrl 3</span></button>
+        <button class="nav-icon active" data-view="dashboard" onclick="switchView('dashboard')"
+            title="Dashboard (Ctrl+1)"><i class="fa-solid fa-stopwatch"></i><span class="nav-text">Dashboard</span><span
+                class="nav-key">Ctrl 1</span></button>
+        <button class="nav-icon" data-view="logs" onclick="switchView('logs')" title="Activity (Ctrl+2)"><i
+                class="fa-solid fa-list-ul"></i><span class="nav-text">Activity</span><span class="nav-key">Ctrl
+                2</span></button>
+        <button class="nav-icon" data-view="insights" onclick="switchView('insights')" title="Insights (Ctrl+3)"><i
+                class="fa-solid fa-chart-column"></i><span class="nav-text">Insights</span><span class="nav-key">Ctrl
+                3</span></button>
         <div class="nav-group">Attendance</div>
-        <button class="nav-icon" data-view="mewurk" onclick="switchView('mewurk')" title="Mewurk (Ctrl+4)"><i class="fa-solid fa-building"></i><span class="nav-text">Mewurk</span><span class="nav-key">Ctrl 4</span></button>
-        <button class="nav-icon" data-view="devstree" onclick="switchView('devstree')" title="Devstree (Ctrl+5)"><i class="fa-solid fa-fingerprint"></i><span class="nav-text">Devstree</span><span class="nav-key">Ctrl 5</span></button>
+        <button class="nav-icon" data-view="mewurk" onclick="switchView('mewurk')" title="Mewurk (Ctrl+4)"><i
+                class="fa-solid fa-building"></i><span class="nav-text">Mewurk</span><span class="nav-key">Ctrl
+                4</span></button>
+        <button class="nav-icon" data-view="devstree" onclick="switchView('devstree')" title="Devstree (Ctrl+5)"><i
+                class="fa-solid fa-devstree"></i><span class="nav-text">Devstree</span><span class="nav-key">Ctrl
+                5</span></button>
         <div class="nav-spacer"></div>
         <button class="nav-live" onclick="switchView('dashboard')" title="Back to dashboard">
             <span class="state-dot"></span>
-            <span><span id="nav-live-time" class="nav-live-time">--:--</span> <span id="nav-live-label" class="nav-live-label"></span></span>
+            <span><span id="nav-live-time" class="nav-live-time">--:--</span> <span id="nav-live-label"
+                    class="nav-live-label"></span></span>
         </button>
-        <button class="nav-icon nav-search" onclick="openCommandPalette()" title="Search commands (Ctrl+K)"><i class="fa-solid fa-magnifying-glass"></i><span class="nav-text">Search</span><span class="nav-key">Ctrl K</span></button>
-        <button class="nav-icon" data-view="settings" onclick="switchView('settings')" title="Settings (Ctrl+6)"><i class="fa-solid fa-gear"></i><span class="nav-text">Settings</span><span class="nav-key">Ctrl 6</span></button>
-        <div class="nav-user"><span id="nav-avatar" class="avatar">?</span><span id="nav-user-name" class="nav-user-name"></span></div>
+        <button class="nav-icon nav-search" onclick="openCommandPalette()" title="Search commands (Ctrl+K)"><i
+                class="fa-solid fa-magnifying-glass"></i><span class="nav-text">Search</span><span class="nav-key">Ctrl
+                K</span></button>
+        <button class="nav-icon" data-view="settings" onclick="switchView('settings')" title="Settings (Ctrl+6)"><i
+                class="fa-solid fa-gear"></i><span class="nav-text">Settings</span><span class="nav-key">Ctrl
+                6</span></button>
+        <div class="nav-user"><span id="nav-avatar" class="avatar">?</span><span id="nav-user-name"
+                class="nav-user-name"></span></div>
     </nav>
 
     <div class="content-area">
@@ -42,29 +68,47 @@
                 <p class="panel-sub">Pick today's shift to start the timer.</p>
                 <button class="choice primary" onclick="startSession(8.25)">Full day <span>8h 15m</span></button>
                 <button class="choice" onclick="startSession(4.25)">Half day <span>4h 15m</span></button>
-                <button class="choice" onclick="startCustomSession()">Custom shift <span>Set your own hours</span></button>
+                <button class="choice" onclick="startCustomSession()">Custom shift <span>Set your own
+                        hours</span></button>
             </div>
         </div>
 
         <div id="view-dashboard" class="view-section active-view">
             <div class="header-title">
-                <div>Today<div id="dash-date" class="page-sub"></div></div>
+                <div>Today<div id="dash-date" class="page-sub"></div>
+                </div>
                 <div class="page-actions">
-                    <button id="update-btn-dash" class="btn btn-sm" style="display: none;" onclick="showUpdateBanner()" title="A new version is ready to install"><i class="fa-solid fa-circle-up"></i> <span id="update-btn-dash-label">Update ready</span></button>
-                    <button id="break-btn" class="btn btn-outline btn-sm" onclick="toggleBreak()"><i class="fa-solid fa-mug-hot"></i> Take Break</button>
-                    <button class="btn btn-danger btn-sm" onclick="endDay()"><i class="fa-solid fa-circle-stop"></i> End Day</button>
+                    <button id="update-btn-dash" class="btn btn-sm" style="display: none;" onclick="showUpdateBanner()"
+                        title="A new version is ready to install"><i class="fa-solid fa-circle-up"></i> <span
+                            id="update-btn-dash-label">Update ready</span></button>
+                    <button id="break-btn" class="btn btn-outline btn-sm" onclick="toggleBreak()"><i
+                            class="fa-solid fa-mug-hot"></i> Take Break</button>
+                    <button class="btn btn-danger btn-sm" onclick="endDay()"><i class="fa-solid fa-circle-stop"></i> End
+                        Day</button>
                 </div>
             </div>
 
             <div id="work-timer-card" class="card hero">
                 <div class="hero-row">
                     <div class="hero-main">
-                        <div class="hero-status"><div class="state-pill"><span class="state-dot"></span><i class="fa-solid fa-circle-check state-done"></i><span id="status-text">Working</span></div><span id="work-timer-label">Work remaining</span></div>
+                        <div class="hero-status">
+                            <div class="state-pill"><span class="state-dot"></span><i
+                                    class="fa-solid fa-circle-check state-done"></i><span
+                                    id="status-text">Working</span></div><span id="work-timer-label">Work
+                                remaining</span>
+                        </div>
                         <div id="work-timer" class="timer-big" role="timer">00:00:00</div>
-                        <div class="hero-eta"><span class="eta-icon"><i class="fa-solid fa-alarm"></i><span id="eta-label" class="eta-tip"></span></span><b id="eta-display">--:--</b></div>
+                        <div class="hero-eta">
+                            <span class="eta-icon"><i class="fa-solid fa-alarm"></i></span>
+                            <div class="eta-copy">
+                                <span id="eta-label" class="eta-caption">Ends at</span>
+                                <b id="eta-display">--:--</b>
+                            </div>
+                        </div>
                     </div>
                     <div class="feed">
-                        <div class="card-line"><span class="timer-label">Today's activity</span><button class="link-btn" onclick="switchView('logs')">View all</button></div>
+                        <div class="card-line"><span class="timer-label">Today's activity</span><button class="link-btn"
+                                onclick="switchView('logs')">View all</button></div>
                         <div id="dash-recent" class="feed-list" onscroll="uiFeedEdge()"></div>
                     </div>
                 </div>
@@ -72,7 +116,8 @@
                 <div class="track-legend">
                     <span><i class="fa-solid fa-laptop key-work"></i>Worked <b id="worked-display">0h 00m</b></span>
                     <span><i class="fa-solid fa-mug-hot key-break"></i>Break <b id="timeline-break">0h 00m</b></span>
-                    <span><i class="fa-solid fa-hourglass key-left"></i><span id="timeline-left-label">Left</span> <b id="timeline-left">0h 00m</b></span>
+                    <span><i class="fa-solid fa-hourglass key-left"></i><span id="timeline-left-label">Left</span> <b
+                            id="timeline-left">0h 00m</b></span>
                     <span class="track-pct"><b id="day-progress-pct">0%</b> of shift done</span>
                 </div>
             </div>
@@ -83,30 +128,41 @@
                     <div id="current-task-title" class="task-chip-title">--</div>
                 </div>
                 <span id="current-task-time" class="task-chip-time">00:00:00</span>
-                <button class="icon-btn" onclick="pauseRunningTask()" title="Pause task" aria-label="Pause task"><i class="fa-solid fa-pause"></i></button>
+                <button class="icon-btn" onclick="pauseRunningTask()" title="Pause task" aria-label="Pause task"><i
+                        class="fa-solid fa-pause"></i></button>
             </div>
 
-            <div class="dash-grid">
-                <div class="card">
+            <div id="dash-grid" class="dash-grid">
+                <div class="card" data-card="break" draggable="true">
                     <div class="card-line"><span class="timer-label">Break taken</span>
-                        <button id="edit-break-btn" class="card-tool" onclick="editBreakTime()" title="Edit break time" aria-label="Edit break time"><i class="fa-solid fa-pencil"></i></button></div>
+                        <button id="edit-break-btn" class="card-tool" onclick="editBreakTime()" title="Edit break time"
+                            aria-label="Edit break time"><i class="fa-solid fa-pencil"></i></button>
+                    </div>
                     <div id="break-timer" class="big-stat">00:00</div>
                     <div class="card-body">
-                        <div class="budget-bar"><div id="break-budget-fill" class="budget-fill"></div></div>
-                        <div class="card-row"><span id="break-budget-text">60m left</span><span id="break-budget-total">60m allowed</span></div>
+                        <div class="budget-bar">
+                            <div id="break-budget-fill" class="budget-fill"></div>
+                        </div>
+                        <div class="card-row"><span id="break-budget-text">60m left</span><span
+                                id="break-budget-total">60m allowed</span></div>
                     </div>
                 </div>
-                <div class="card">
+                <div class="card" data-card="punch" draggable="true">
                     <div class="card-line"><span class="timer-label">Punched in</span>
-                        <button id="edit-punch-btn" class="card-tool" onclick="editPunchInTime()" title="Edit punch-in time" aria-label="Edit punch-in time"><i class="fa-solid fa-pencil"></i></button>
-                        <button id="sync-punch-btn" class="card-tool" onclick="syncPunchInFromMewurk()" title="Sync now" aria-label="Sync punch-in time"><i id="sync-punch-icon" class="fa-solid fa-rotate"></i></button></div>
+                        <button id="edit-punch-btn" class="card-tool" onclick="editPunchInTime()"
+                            title="Edit punch-in time" aria-label="Edit punch-in time"><i
+                                class="fa-solid fa-pencil"></i></button>
+                        <button id="sync-punch-btn" class="card-tool" onclick="syncPunchInFromMewurk()" title="Sync now"
+                            aria-label="Sync punch-in time"><i id="sync-punch-icon"
+                                class="fa-solid fa-rotate"></i></button>
+                    </div>
                     <div id="punch-in-time" class="big-stat">--:--</div>
                     <div class="card-body">
                         <div class="card-row"><span>Shift</span><b id="shift-length">--</b></div>
                         <div class="card-row"><span>Source</span><b id="timer-source">--</b></div>
                     </div>
                 </div>
-                <div class="card week-card">
+                <div class="card week-card" data-card="week" draggable="true">
                     <div class="card-line"><span class="timer-label">This week</span></div>
                     <div id="week-total" class="big-stat">0h 00m</div>
                     <div id="week-bars" class="card-body week-bars"></div>
@@ -117,40 +173,63 @@
         <div id="ended-screen" class="ended-overlay">
             <div class="panel">
                 <h2 class="panel-title">Day ended</h2>
-                <p class="panel-sub">You finished at <span id="end-time-display" style="color:var(--text-primary)">--:--</span>. Great work today.</p>
+                <p class="panel-sub">You finished at <span id="end-time-display"
+                        style="color:var(--text-primary)">--:--</span>. Great work today.</p>
                 <div id="ended-summary" class="ended-summary">
-                    <div><div class="timer-label">Worked</div><div id="ended-worked" class="ended-val">--</div></div>
-                    <div><div class="timer-label">Break</div><div id="ended-break" class="ended-val">--</div></div>
-                    <div><div class="timer-label">Overtime</div><div id="ended-ot" class="ended-val" style="color:var(--over-color)">--</div></div>
+                    <div>
+                        <div class="timer-label">Worked</div>
+                        <div id="ended-worked" class="ended-val">--</div>
+                    </div>
+                    <div>
+                        <div class="timer-label">Break</div>
+                        <div id="ended-break" class="ended-val">--</div>
+                    </div>
+                    <div>
+                        <div class="timer-label">Overtime</div>
+                        <div id="ended-ot" class="ended-val" style="color:var(--over-color)">--</div>
+                    </div>
                 </div>
                 <div style="display:flex; gap:10px;">
-                    <button class="btn" style="flex:1;" onclick="resumeWork()"><i class="fa-solid fa-play"></i> Resume work</button>
-                    <button class="btn btn-outline" style="flex:1;" onclick="exitApp()"><i class="fa-solid fa-power-off"></i> Exit app</button>
+                    <button class="btn" style="flex:1;" onclick="resumeWork()"><i class="fa-solid fa-play"></i> Resume
+                        work</button>
+                    <button class="btn btn-outline" style="flex:1;" onclick="exitApp()"><i
+                            class="fa-solid fa-power-off"></i> Exit app</button>
                 </div>
             </div>
         </div>
 
         <div id="view-scratchpad" class="view-section">
-            <div class="header-title"><div>Notes<div class="page-sub">Saved automatically as you type</div></div></div>
-            <textarea id="dev-notes" class="scratchpad" placeholder="Todos, snippets, standup notes..." oninput="saveNotes()"></textarea>
+            <div class="header-title">
+                <div>Notes<div class="page-sub">Saved automatically as you type</div>
+                </div>
+            </div>
+            <textarea id="dev-notes" class="scratchpad" placeholder="Todos, snippets, standup notes..."
+                oninput="saveNotes()"></textarea>
         </div>
 
         <div id="view-logs" class="view-section">
-            <div class="header-title"><div>Activity<div class="page-sub">Everything logged today</div></div>
-                <div class="page-actions"><button class="btn btn-outline btn-sm" onclick="exportLogsCsv()"><i class="fa-solid fa-file-csv"></i> Export CSV</button></div></div>
+            <div class="header-title">
+                <div>Activity<div class="page-sub">Everything logged today</div>
+                </div>
+                <div class="page-actions"><button class="btn btn-outline btn-sm" onclick="exportLogsCsv()"><i
+                            class="fa-solid fa-file-csv"></i> Export CSV</button></div>
+            </div>
             <div id="full-log-list" class="log-list-container"></div>
         </div>
 
         <!-- Tasks View -->
         <div id="view-tasks" class="view-section">
-            <div class="header-title">Tasks <span class="header-meta">Tracked today <span id="tasks-total-today">0h 00m</span></span></div>
+            <div class="header-title">Tasks <span class="header-meta">Tracked today <span id="tasks-total-today">0h
+                        00m</span></span></div>
             <div class="task-add">
-                <input id="task-input" class="tt-input" placeholder="What are you working on?" onkeydown="if(event.key==='Enter') addTask()">
+                <input id="task-input" class="tt-input" placeholder="What are you working on?"
+                    onkeydown="if(event.key==='Enter') addTask()">
                 <button class="btn" onclick="addTask()"><i class="fa-solid fa-plus"></i> Add task</button>
             </div>
             <div class="task-bar">
                 <div class="seg" id="task-filter">
-                    <button class="seg-btn active" data-filter="active" onclick="setTaskFilter('active')">Active</button>
+                    <button class="seg-btn active" data-filter="active"
+                        onclick="setTaskFilter('active')">Active</button>
                     <button class="seg-btn" data-filter="done" onclick="setTaskFilter('done')">Done</button>
                     <button class="seg-btn" data-filter="all" onclick="setTaskFilter('all')">All</button>
                 </div>
@@ -162,15 +241,34 @@
         <!-- Insights View -->
         <div id="view-insights" class="view-section">
             <div class="header-title">Insights
-                <div class="page-actions"><button class="btn btn-outline btn-sm" onclick="exportHistoryCsv()"><i class="fa-solid fa-file-csv"></i> Export CSV</button></div></div>
+                <div class="page-actions"><button class="btn btn-outline btn-sm" onclick="exportHistoryCsv()"><i
+                            class="fa-solid fa-file-csv"></i> Export CSV</button></div>
+            </div>
             <div class="stat-tiles">
-                <div class="stat-tile"><div class="timer-label">This week</div><div id="ins-week" class="stat-tile-val">0h</div><div id="ins-week-sub" class="stat-tile-sub">--</div></div>
-                <div class="stat-tile"><div class="timer-label">Overtime</div><div id="ins-ot" class="stat-tile-val" style="color:var(--over-color)">0h</div><div class="stat-tile-sub">Last 30 days</div></div>
-                <div class="stat-tile"><div class="timer-label">Average per day</div><div id="ins-avg" class="stat-tile-val">0h</div><div id="ins-avg-sub" class="stat-tile-sub">--</div></div>
-                <div class="stat-tile"><div class="timer-label">Average punch-in</div><div id="ins-in" class="stat-tile-val">--:--</div><div id="ins-break-sub" class="stat-tile-sub">--</div></div>
+                <div class="stat-tile">
+                    <div class="timer-label">This week</div>
+                    <div id="ins-week" class="stat-tile-val">0h</div>
+                    <div id="ins-week-sub" class="stat-tile-sub">--</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="timer-label">Overtime</div>
+                    <div id="ins-ot" class="stat-tile-val" style="color:var(--over-color)">0h</div>
+                    <div class="stat-tile-sub">Last 30 days</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="timer-label">Average per day</div>
+                    <div id="ins-avg" class="stat-tile-val">0h</div>
+                    <div id="ins-avg-sub" class="stat-tile-sub">--</div>
+                </div>
+                <div class="stat-tile">
+                    <div class="timer-label">Average punch-in</div>
+                    <div id="ins-in" class="stat-tile-val">--:--</div>
+                    <div id="ins-break-sub" class="stat-tile-sub">--</div>
+                </div>
             </div>
             <div class="card">
-                <div class="chart-head"><span class="card-title">Last 7 days</span><span><span class="legend-dash"></span>Daily target</span></div>
+                <div class="chart-head"><span class="card-title">Last 7 days</span><span><span
+                            class="legend-dash"></span>Daily target</span></div>
                 <div id="ins-chart" class="bar-chart"></div>
             </div>
             <div class="card">
@@ -183,130 +281,534 @@
             <div class="header-title">Settings</div>
             <div id="update-card-settings" class="card" style="display: none;">
                 <div class="card-title">Software update</div>
-                <div class="set-row"><span id="update-status-text" class="card-note" style="margin:0">Downloading update…</span>
-                    <button id="update-settings-btn" class="btn btn-sm" style="display: none;" onclick="installUpdate()">Restart &amp; update</button></div>
+                <div class="set-row"><span id="update-status-text" class="card-note" style="margin:0">Downloading
+                        update…</span>
+                    <button id="update-settings-btn" class="btn btn-sm" style="display: none;"
+                        onclick="installUpdate()">Restart &amp; update</button>
+                </div>
                 <div id="update-settings-notes" class="update-notes" style="display: none;"></div>
             </div>
             <div class="settings">
                 <div class="set-tabs">
-                    <button class="set-tab active" data-tab="look" onclick="uiSettingsTab('look')"><i class="fa-solid fa-palette"></i>Appearance</button>
-                    <button class="set-tab" data-tab="general" onclick="uiSettingsTab('general')"><i class="fa-solid fa-sliders"></i>General</button>
-                    <button class="set-tab" data-tab="reminders" onclick="uiSettingsTab('reminders')"><i class="fa-solid fa-bell"></i>Reminders</button>
-                    <button class="set-tab" data-tab="data" onclick="uiSettingsTab('data')"><i class="fa-solid fa-database"></i>Account &amp; data</button>
-                    <button class="set-tab" data-tab="keys" onclick="uiSettingsTab('keys')"><i class="fa-solid fa-keyboard"></i>Shortcuts</button>
+                    <button class="set-tab active" data-tab="look" onclick="uiSettingsTab('look')"><i
+                            class="fa-solid fa-palette"></i>Appearance</button>
+                    <button class="set-tab" data-tab="general" onclick="uiSettingsTab('general')"><i
+                            class="fa-solid fa-sliders"></i>General</button>
+                    <button class="set-tab" data-tab="reminders" onclick="uiSettingsTab('reminders')"><i
+                            class="fa-solid fa-bell"></i>Reminders</button>
+                    <button class="set-tab" data-tab="data" onclick="uiSettingsTab('data')"><i
+                            class="fa-solid fa-database"></i>Account &amp; data</button>
+                    <button class="set-tab" data-tab="keys" onclick="uiSettingsTab('keys')"><i
+                            class="fa-solid fa-keyboard"></i>Shortcuts</button>
                 </div>
                 <div class="set-pages">
                     <section data-tab="look">
-                        <div class="card"><div class="card-title">Theme</div><div class="pref-list">
-                            <label class="pref-row"><span>Liquid glass<small>See-through cards with a bright glass edge</small></span><input type="checkbox" class="tt-switch" id="pref-liquidGlass" onchange="setPref('liquidGlass', this.checked)"></label>
-                            <label class="pref-row pref-sub"><span>Intensity</span><input type="range" class="tt-range" min="5" max="100" step="5" id="pref-glassLevel" oninput="setPref('glassLevel', this.value)"><output id="out-glassLevel"></output></label>
-                            <div class="pref-row"><span>Accent color</span><div class="swatches" id="accent-swatches">
-                                <button class="swatch" data-value="blue" style="--sw:#5b9bff" title="Blue" aria-label="Blue accent" onclick="setPref('accent','blue')"></button>
-                                <button class="swatch" data-value="teal" style="--sw:#35c9d6" title="Teal" aria-label="Teal accent" onclick="setPref('accent','teal')"></button>
-                                <button class="swatch" data-value="violet" style="--sw:#a78bfa" title="Violet" aria-label="Violet accent" onclick="setPref('accent','violet')"></button>
-                                <button class="swatch" data-value="rose" style="--sw:#ff7eb0" title="Rose" aria-label="Rose accent" onclick="setPref('accent','rose')"></button>
-                                <button class="swatch" data-value="white" style="--sw:#f2f2f4" title="White" aria-label="White accent" onclick="setPref('accent','white')"></button>
-                            </div></div>
-                            <div class="pref-row"><span>Overtime color<small>Used once your shift is done, like <b class="over-demo">+00:43</b></small></span><div class="swatches" id="over-swatches">
-                                <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue" aria-label="Blue overtime" onclick="setPref('overColor','#5b9bff')"></button>
-                                <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal" aria-label="Teal overtime" onclick="setPref('overColor','#35c9d6')"></button>
-                                <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet" aria-label="Violet overtime" onclick="setPref('overColor','#a78bfa')"></button>
-                                <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose" aria-label="Rose overtime" onclick="setPref('overColor','#ff7eb0')"></button>
-                                <button class="swatch" data-value="#ff6961" style="--sw:#ff6961" title="Red" aria-label="Red overtime" onclick="setPref('overColor','#ff6961')"></button>
-                                <button class="swatch" data-value="#ff9350" style="--sw:#ff9350" title="Orange" aria-label="Orange overtime" onclick="setPref('overColor','#ff9350')"></button>
-                                <button class="swatch" data-value="#ffffff" style="--sw:#ffffff" title="White" aria-label="White overtime" onclick="setPref('overColor','#ffffff')"></button>
-                                <label class="swatch swatch-custom" title="Pick any color"><input type="color" id="pref-overColor" aria-label="Pick any overtime color" oninput="setPref('overColor', this.value)"></label>
-                            </div></div>
-                            <div class="pref-row"><span>Time bar<small>The bar with your work and break blocks</small></span><div class="pick" id="track-pick">
-                                <button class="pick-tile" data-track="outline" onclick="setPref('trackStyle', 'outline')"><i class="pick-view bar"></i>Outline</button>
-                                <button class="pick-tile" data-track="filled" onclick="setPref('trackStyle', 'filled')"><i class="pick-view bar solid"></i>Filled</button>
-                            </div></div>
-                        </div></div>
-                        <div class="card"><div class="card-title">Background</div><div class="pref-list pref-group">
-                            <label class="pref-row"><span>Background glow<small>Soft light behind the whole app</small></span><input type="checkbox" class="tt-switch" id="pref-bgGlow" onchange="setPref('bgGlow', this.checked)"></label>
-                            <div class="pref-row pref-sub"><span>Color</span><div class="swatches" id="glow-swatches">
-                                <button class="swatch" data-value="#ffffff" style="--sw:#ffffff" title="White" aria-label="White glow" onclick="setPref('glowColor','#ffffff')"></button>
-                                <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue" aria-label="Blue glow" onclick="setPref('glowColor','#5b9bff')"></button>
-                                <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal" aria-label="Teal glow" onclick="setPref('glowColor','#35c9d6')"></button>
-                                <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet" aria-label="Violet glow" onclick="setPref('glowColor','#a78bfa')"></button>
-                                <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose" aria-label="Rose glow" onclick="setPref('glowColor','#ff7eb0')"></button>
-                                <button class="swatch" data-value="#f2c14e" style="--sw:#f2c14e" title="Amber" aria-label="Amber glow" onclick="setPref('glowColor','#f2c14e')"></button>
-                                <button class="swatch" data-value="#3ecf8e" style="--sw:#3ecf8e" title="Green" aria-label="Green glow" onclick="setPref('glowColor','#3ecf8e')"></button>
-                                <label class="swatch swatch-custom" title="Pick any color"><input type="color" id="pref-glowColor" aria-label="Pick any background color" oninput="setPref('glowColor', this.value)"></label>
-                            </div></div>
-                            <label class="pref-row pref-sub"><span>Intensity</span><input type="range" class="tt-range" min="5" max="100" step="5" id="pref-bgGlowLevel" oninput="setPref('bgGlowLevel', this.value)"><output id="out-bgGlowLevel"></output></label>
-                        </div></div>
-                        <div class="card"><div class="card-title">Cursor</div><div class="pref-list pref-group">
-                            <label class="pref-row"><span>Cursor glow<small>Soft light that follows the cursor</small></span><input type="checkbox" class="tt-switch" id="pref-cursorGlow" onchange="setPref('cursorGlow', this.checked)"></label>
-                            <div class="pref-row pref-sub"><span>Color</span><div class="swatches" id="cursor-swatches">
-                                <button class="swatch" data-value="#ffffff" style="--sw:#ffffff" title="White" aria-label="White glow" onclick="setPref('cursorColor','#ffffff')"></button>
-                                <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue" aria-label="Blue glow" onclick="setPref('cursorColor','#5b9bff')"></button>
-                                <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal" aria-label="Teal glow" onclick="setPref('cursorColor','#35c9d6')"></button>
-                                <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet" aria-label="Violet glow" onclick="setPref('cursorColor','#a78bfa')"></button>
-                                <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose" aria-label="Rose glow" onclick="setPref('cursorColor','#ff7eb0')"></button>
-                                <button class="swatch" data-value="#f2c14e" style="--sw:#f2c14e" title="Amber" aria-label="Amber glow" onclick="setPref('cursorColor','#f2c14e')"></button>
-                                <button class="swatch" data-value="#3ecf8e" style="--sw:#3ecf8e" title="Green" aria-label="Green glow" onclick="setPref('cursorColor','#3ecf8e')"></button>
-                                <label class="swatch swatch-custom" title="Pick any color"><input type="color" id="pref-cursorColor" aria-label="Pick any cursor color" oninput="setPref('cursorColor', this.value)"></label>
-                            </div></div>
-                            <label class="pref-row pref-sub"><span>Intensity</span><input type="range" class="tt-range" min="5" max="100" step="5" id="pref-cursorGlowLevel" oninput="setPref('cursorGlowLevel', this.value)"><output id="out-cursorGlowLevel"></output></label>
-                            <div class="pref-row pref-sub"><span>Style</span><div class="pick" id="dots-pick">
-                                <button class="pick-tile" data-dots="true" onclick="setPref('cursorDots', true)"><i class="pick-view dotted"></i>Dots</button>
-                                <button class="pick-tile" data-dots="false" onclick="setPref('cursorDots', false)"><i class="pick-view"></i>No dots</button>
-                            </div></div>
-                            <label class="pref-row pref-sub"><span>Also in the sidebar</span><input type="checkbox" class="tt-switch" id="pref-sidebarGlow" onchange="setPref('sidebarGlow', this.checked)"></label>
-                        </div></div>
+                        <div class="look-preview card" aria-label="Live appearance preview">
+                            <div class="look-preview-nav" aria-hidden="true">
+                                <i class="act"></i><i></i><i></i><i></i>
+                            </div>
+                            <div class="look-preview-main">
+                                <div class="look-preview-top">
+                                    <span class="look-preview-pill">Working</span>
+                                    <span class="look-preview-meta">Live preview · Ends at 6:30 PM</span>
+                                </div>
+                                <div class="look-preview-timer">04:28<span class="sec">:15</span></div>
+                                <div class="look-preview-track" aria-hidden="true">
+                                    <i class="w"></i><i class="b"></i><i class="o"></i><i class="l"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card presets-card" id="presets-card">
+                            <div class="card-line">
+                                <div class="card-title">Presets</div>
+                                <div class="preset-toolbar">
+                                    <button class="btn btn-outline btn-sm preset-extra" onclick="uiSaveCustomPreset()"><i
+                                            class="fa-solid fa-plus"></i> Save current</button>
+                                    <button class="btn btn-outline btn-sm preset-extra" onclick="uiExportThemeCode()" title="Copy shareable theme code"><i
+                                            class="fa-solid fa-copy"></i> Copy code</button>
+                                    <button class="btn btn-outline btn-sm preset-extra" onclick="uiImportThemeCode()" title="Paste a shared theme code"><i
+                                            class="fa-solid fa-download"></i> Import</button>
+                                    <button class="btn btn-outline btn-sm" id="preset-details-btn" aria-expanded="false" onclick="uiTogglePresetDetails()"><i
+                                            class="fa-solid fa-chevron-down"></i> Details</button>
+                                    <button class="btn btn-outline btn-sm" onclick="uiResetLook()"><i
+                                            class="fa-solid fa-rotate-left"></i> Reset look</button>
+                                </div>
+                            </div>
+                            <div class="preset-grid" id="look-presets">
+                                <button class="preset-card" data-preset="oled" onclick="uiApplyPreset('oled')">
+                                    <span class="preset-swatch oled" aria-hidden="true"></span>
+                                    <span class="preset-preview oled outline" aria-hidden="true">
+                                        <span class="pp-nav"><i class="on"></i><i></i><i></i></span>
+                                        <span class="pp-main">
+                                            <span class="pp-top"><i class="pp-dot"></i>Working</span>
+                                            <span class="pp-time">04:12</span>
+                                            <span class="pp-bar"><i class="a"></i><i class="b"></i><i class="c"></i></span>
+                                        </span>
+                                    </span>
+                                    <span class="preset-info"><span class="preset-name">OLED Minimal</span><span class="preset-desc">Pure black &amp; crisp</span></span>
+                                    <span class="preset-tags"><span>OLED</span><span>Sans</span><span>Outline</span></span>
+                                </button>
+                                <button class="preset-card" data-preset="aurora" onclick="uiApplyPreset('aurora')">
+                                    <span class="preset-swatch aurora" aria-hidden="true"></span>
+                                    <span class="preset-preview aurora outline" aria-hidden="true">
+                                        <span class="pp-nav"><i class="on"></i><i></i><i></i></span>
+                                        <span class="pp-main">
+                                            <span class="pp-top"><i class="pp-dot"></i>Working</span>
+                                            <span class="pp-time">04:12</span>
+                                            <span class="pp-bar"><i class="a"></i><i class="b"></i><i class="c"></i></span>
+                                        </span>
+                                    </span>
+                                    <span class="preset-info"><span class="preset-name">Aurora Glass</span><span class="preset-desc">Teal &amp; violet glow</span></span>
+                                    <span class="preset-tags"><span>Dim</span><span>Aurora</span><span>Glass</span></span>
+                                </button>
+                                <button class="preset-card" data-preset="terminal" onclick="uiApplyPreset('terminal')">
+                                    <span class="preset-swatch terminal" aria-hidden="true"></span>
+                                    <span class="preset-preview terminal" aria-hidden="true">
+                                        <span class="pp-nav"><i class="on"></i><i></i><i></i></span>
+                                        <span class="pp-main">
+                                            <span class="pp-top"><i class="pp-dot"></i>Working</span>
+                                            <span class="pp-time mono">04:12</span>
+                                            <span class="pp-bar"><i class="a"></i><i class="b"></i><i class="c"></i></span>
+                                        </span>
+                                    </span>
+                                    <span class="preset-info"><span class="preset-name">Terminal</span><span class="preset-desc">Mono &amp; emerald</span></span>
+                                    <span class="preset-tags"><span>Grid</span><span>Mono</span><span>Filled</span></span>
+                                </button>
+                                <button class="preset-card" data-preset="sunset" onclick="uiApplyPreset('sunset')">
+                                    <span class="preset-swatch sunset" aria-hidden="true"></span>
+                                    <span class="preset-preview sunset" aria-hidden="true">
+                                        <span class="pp-nav"><i class="on"></i><i></i><i></i></span>
+                                        <span class="pp-main">
+                                            <span class="pp-top"><i class="pp-dot"></i>Working</span>
+                                            <span class="pp-time">04:12</span>
+                                            <span class="pp-bar"><i class="a"></i><i class="b"></i><i class="c"></i></span>
+                                        </span>
+                                    </span>
+                                    <span class="preset-info"><span class="preset-name">Sunset</span><span class="preset-desc">Rose &amp; amber glass</span></span>
+                                    <span class="preset-tags"><span>Charcoal</span><span>Rose</span><span>Glass</span></span>
+                                </button>
+                            </div>
+                            <div id="custom-presets-list" class="custom-presets"></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Theme</div>
+                            <div class="pref-list">
+                                <div class="pref-row"><span>Base surface<small>Background shade behind your cards</small></span>
+                                    <div class="seg" id="surface-pick">
+                                        <button class="seg-btn" data-surface="oled" onclick="setPref('baseSurface', 'oled')">OLED</button>
+                                        <button class="seg-btn" data-surface="dim" onclick="setPref('baseSurface', 'dim')">Dim</button>
+                                        <button class="seg-btn" data-surface="charcoal" onclick="setPref('baseSurface', 'charcoal')">Charcoal</button>
+                                    </div>
+                                </div>
+                                <label class="pref-row"><span>Liquid glass<small>See-through cards with a bright glass
+                                            edge</small></span><input type="checkbox" class="tt-switch"
+                                        id="pref-liquidGlass" onchange="setPref('liquidGlass', this.checked)"></label>
+                                <label class="pref-row pref-sub"><span>Intensity</span><input type="range"
+                                        class="tt-range" min="5" max="100" step="5" id="pref-glassLevel"
+                                        oninput="setPref('glassLevel', this.value)"><output
+                                        id="out-glassLevel"></output></label>
+                                <div class="pref-row"><span>Accent color</span>
+                                    <div class="swatches" id="accent-swatches">
+                                        <button class="swatch" data-value="blue" style="--sw:#5b9bff" title="Blue"
+                                            aria-label="Blue accent" onclick="setPref('accent','blue')"></button>
+                                        <button class="swatch" data-value="green" style="--sw:#3ecf8e" title="Green"
+                                            aria-label="Green accent" onclick="setPref('accent','green')"></button>
+                                        <button class="swatch" data-value="teal" style="--sw:#35c9d6" title="Teal"
+                                            aria-label="Teal accent" onclick="setPref('accent','teal')"></button>
+                                        <button class="swatch" data-value="violet" style="--sw:#a78bfa" title="Violet"
+                                            aria-label="Violet accent" onclick="setPref('accent','violet')"></button>
+                                        <button class="swatch" data-value="rose" style="--sw:#ff7eb0" title="Rose"
+                                            aria-label="Rose accent" onclick="setPref('accent','rose')"></button>
+                                        <button class="swatch" data-value="amber" style="--sw:#f2c14e" title="Amber"
+                                            aria-label="Amber accent" onclick="setPref('accent','amber')"></button>
+                                        <button class="swatch" data-value="white" style="--sw:#f2f2f4" title="White"
+                                            aria-label="White accent" onclick="setPref('accent','white')"></button>
+                                        <label class="swatch swatch-custom" title="Pick any color"><input type="color"
+                                                id="pref-accentColor" aria-label="Pick any accent color"
+                                                oninput="setPref('accentColor', this.value); setPref('accent', 'custom')"></label>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Overtime color<small>Used once your shift is done, like <b
+                                                class="over-demo">+00:43</b></small></span>
+                                    <div class="swatches" id="over-swatches">
+                                        <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue"
+                                            aria-label="Blue overtime"
+                                            onclick="setPref('overColor','#5b9bff')"></button>
+                                        <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal"
+                                            aria-label="Teal overtime"
+                                            onclick="setPref('overColor','#35c9d6')"></button>
+                                        <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet"
+                                            aria-label="Violet overtime"
+                                            onclick="setPref('overColor','#a78bfa')"></button>
+                                        <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose"
+                                            aria-label="Rose overtime"
+                                            onclick="setPref('overColor','#ff7eb0')"></button>
+                                        <button class="swatch" data-value="#ff6961" style="--sw:#ff6961" title="Red"
+                                            aria-label="Red overtime" onclick="setPref('overColor','#ff6961')"></button>
+                                        <button class="swatch" data-value="#ff9350" style="--sw:#ff9350" title="Orange"
+                                            aria-label="Orange overtime"
+                                            onclick="setPref('overColor','#ff9350')"></button>
+                                        <button class="swatch" data-value="#ffffff" style="--sw:#ffffff" title="White"
+                                            aria-label="White overtime"
+                                            onclick="setPref('overColor','#ffffff')"></button>
+                                        <label class="swatch swatch-custom" title="Pick any color"><input type="color"
+                                                id="pref-overColor" aria-label="Pick any overtime color"
+                                                oninput="setPref('overColor', this.value)"></label>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Working color<small>Status dot, work bar and progress highlights</small></span>
+                                    <div class="swatches" id="work-swatches">
+                                        <button class="swatch" data-value="#3ecf8e" style="--sw:#3ecf8e" title="Green" aria-label="Green working" onclick="setPref('workColor','#3ecf8e')"></button>
+                                        <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal" aria-label="Teal working" onclick="setPref('workColor','#35c9d6')"></button>
+                                        <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue" aria-label="Blue working" onclick="setPref('workColor','#5b9bff')"></button>
+                                        <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet" aria-label="Violet working" onclick="setPref('workColor','#a78bfa')"></button>
+                                        <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose" aria-label="Rose working" onclick="setPref('workColor','#ff7eb0')"></button>
+                                        <label class="swatch swatch-custom" title="Pick any color"><input type="color" id="pref-workColor" aria-label="Pick any working color" oninput="setPref('workColor', this.value)"></label>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Break color<small>Break pills, budget bar and away blocks</small></span>
+                                    <div class="swatches" id="break-swatches">
+                                        <button class="swatch" data-value="#f2c14e" style="--sw:#f2c14e" title="Amber" aria-label="Amber break" onclick="setPref('breakColor','#f2c14e')"></button>
+                                        <button class="swatch" data-value="#ff9350" style="--sw:#ff9350" title="Orange" aria-label="Orange break" onclick="setPref('breakColor','#ff9350')"></button>
+                                        <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose" aria-label="Rose break" onclick="setPref('breakColor','#ff7eb0')"></button>
+                                        <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet" aria-label="Violet break" onclick="setPref('breakColor','#a78bfa')"></button>
+                                        <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal" aria-label="Teal break" onclick="setPref('breakColor','#35c9d6')"></button>
+                                        <label class="swatch swatch-custom" title="Pick any color"><input type="color" id="pref-breakColor" aria-label="Pick any break color" oninput="setPref('breakColor', this.value)"></label>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Timer font<small>Choose Geist Sans or Geist Mono for timers</small></span>
+                                    <div class="seg" id="timer-font-pick">
+                                        <button class="seg-btn" data-font="sans" onclick="setPref('timerFont', 'sans')">Sans</button>
+                                        <button class="seg-btn" data-font="mono" onclick="setPref('timerFont', 'mono')">Mono</button>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Card corners</span>
+                                    <div class="seg" id="corners-pick">
+                                        <button class="seg-btn" data-corners="sharp" onclick="setPref('corners', 'sharp')">Sharp</button>
+                                        <button class="seg-btn" data-corners="soft" onclick="setPref('corners', 'soft')">Soft</button>
+                                        <button class="seg-btn" data-corners="round" onclick="setPref('corners', 'round')">Round</button>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Animations<small>Control transitions, card entrances and status pulse</small></span>
+                                    <div class="seg" id="motion-pick">
+                                        <button class="seg-btn" data-motion="full" onclick="setPref('motion', 'full')">Full</button>
+                                        <button class="seg-btn" data-motion="subtle" onclick="setPref('motion', 'subtle')">Subtle</button>
+                                        <button class="seg-btn" data-motion="off" onclick="setPref('motion', 'off')">Off</button>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Density<small>Adjust spacing and timer size</small></span>
+                                    <div class="seg" id="density-pick">
+                                        <button class="seg-btn" data-density="compact" onclick="setPref('density', 'compact')">Compact</button>
+                                        <button class="seg-btn" data-density="default" onclick="setPref('density', 'default')">Default</button>
+                                        <button class="seg-btn" data-density="comfortable" onclick="setPref('density', 'comfortable')">Cozy</button>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Sidebar highlight<small>Active item indicator style</small></span>
+                                    <div class="seg" id="nav-style-pick">
+                                        <button class="seg-btn" data-nav-style="white" onclick="setPref('navStyle', 'white')">White</button>
+                                        <button class="seg-btn" data-nav-style="accent" onclick="setPref('navStyle', 'accent')">Accent</button>
+                                        <button class="seg-btn" data-nav-style="bar" onclick="setPref('navStyle', 'bar')">Left bar</button>
+                                    </div>
+                                </div>
+                                <div class="pref-row"><span>Time bar<small>The bar with your work and break
+                                            blocks</small></span>
+                                    <div class="pick" id="track-pick">
+                                        <button class="pick-tile" data-track="outline"
+                                            onclick="setPref('trackStyle', 'outline')"><i
+                                                class="pick-view bar"></i>Outline</button>
+                                        <button class="pick-tile" data-track="filled"
+                                            onclick="setPref('trackStyle', 'filled')"><i
+                                                class="pick-view bar solid"></i>Filled</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Background</div>
+                            <div class="pref-list pref-group">
+                                <label class="pref-row"><span>Background glow<small>Soft light behind the whole
+                                            app</small></span><input type="checkbox" class="tt-switch" id="pref-bgGlow"
+                                        onchange="setPref('bgGlow', this.checked)"></label>
+                                <div class="pref-row pref-sub"><span>Color</span>
+                                    <div class="swatches" id="glow-swatches">
+                                        <button class="swatch" data-value="#ffffff" style="--sw:#ffffff" title="White"
+                                            aria-label="White glow" onclick="setPref('glowColor','#ffffff')"></button>
+                                        <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue"
+                                            aria-label="Blue glow" onclick="setPref('glowColor','#5b9bff')"></button>
+                                        <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal"
+                                            aria-label="Teal glow" onclick="setPref('glowColor','#35c9d6')"></button>
+                                        <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet"
+                                            aria-label="Violet glow" onclick="setPref('glowColor','#a78bfa')"></button>
+                                        <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose"
+                                            aria-label="Rose glow" onclick="setPref('glowColor','#ff7eb0')"></button>
+                                        <button class="swatch" data-value="#f2c14e" style="--sw:#f2c14e" title="Amber"
+                                            aria-label="Amber glow" onclick="setPref('glowColor','#f2c14e')"></button>
+                                        <button class="swatch" data-value="#3ecf8e" style="--sw:#3ecf8e" title="Green"
+                                            aria-label="Green glow" onclick="setPref('glowColor','#3ecf8e')"></button>
+                                        <label class="swatch swatch-custom" title="Pick any color"><input type="color"
+                                                id="pref-glowColor" aria-label="Pick any background color"
+                                                oninput="setPref('glowColor', this.value)"></label>
+                                    </div>
+                                </div>
+                                <label class="pref-row pref-sub"><span>Intensity</span><input type="range"
+                                        class="tt-range" min="5" max="100" step="5" id="pref-bgGlowLevel"
+                                        oninput="setPref('bgGlowLevel', this.value)"><output
+                                        id="out-bgGlowLevel"></output></label>
+                            </div>
+                            <div class="pref-list">
+                                <div class="pref-row"><span>Background pattern<small>Subtle texture behind glass cards</small></span>
+                                    <div class="seg" id="bg-pattern-pick">
+                                        <button class="seg-btn" data-pattern="none" onclick="setPref('bgPattern', 'none')">None</button>
+                                        <button class="seg-btn" data-pattern="dots" onclick="setPref('bgPattern', 'dots')">Dots</button>
+                                        <button class="seg-btn" data-pattern="grid" onclick="setPref('bgPattern', 'grid')">Grid</button>
+                                        <button class="seg-btn" data-pattern="aurora" onclick="setPref('bgPattern', 'aurora')">Aurora</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Cursor</div>
+                            <div class="pref-list pref-group">
+                                <label class="pref-row"><span>Cursor glow<small>Soft light that follows the
+                                            cursor</small></span><input type="checkbox" class="tt-switch"
+                                        id="pref-cursorGlow" onchange="setPref('cursorGlow', this.checked)"></label>
+                                <div class="pref-row pref-sub"><span>Color</span>
+                                    <div class="swatches" id="cursor-swatches">
+                                        <button class="swatch" data-value="#ffffff" style="--sw:#ffffff" title="White"
+                                            aria-label="White glow" onclick="setPref('cursorColor','#ffffff')"></button>
+                                        <button class="swatch" data-value="#5b9bff" style="--sw:#5b9bff" title="Blue"
+                                            aria-label="Blue glow" onclick="setPref('cursorColor','#5b9bff')"></button>
+                                        <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal"
+                                            aria-label="Teal glow" onclick="setPref('cursorColor','#35c9d6')"></button>
+                                        <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet"
+                                            aria-label="Violet glow"
+                                            onclick="setPref('cursorColor','#a78bfa')"></button>
+                                        <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose"
+                                            aria-label="Rose glow" onclick="setPref('cursorColor','#ff7eb0')"></button>
+                                        <button class="swatch" data-value="#f2c14e" style="--sw:#f2c14e" title="Amber"
+                                            aria-label="Amber glow" onclick="setPref('cursorColor','#f2c14e')"></button>
+                                        <button class="swatch" data-value="#3ecf8e" style="--sw:#3ecf8e" title="Green"
+                                            aria-label="Green glow" onclick="setPref('cursorColor','#3ecf8e')"></button>
+                                        <label class="swatch swatch-custom" title="Pick any color"><input type="color"
+                                                id="pref-cursorColor" aria-label="Pick any cursor color"
+                                                oninput="setPref('cursorColor', this.value)"></label>
+                                    </div>
+                                </div>
+                                <label class="pref-row pref-sub"><span>Intensity</span><input type="range"
+                                        class="tt-range" min="5" max="100" step="5" id="pref-cursorGlowLevel"
+                                        oninput="setPref('cursorGlowLevel', this.value)"><output
+                                        id="out-cursorGlowLevel"></output></label>
+                                <div class="pref-row pref-sub"><span>Style</span>
+                                    <div class="pick" id="dots-pick">
+                                        <button class="pick-tile" data-style="dots"
+                                            onclick="setPref('cursorStyle', 'dots')"><i
+                                                class="pick-view dotted"></i>Dots</button>
+                                        <button class="pick-tile" data-style="grid"
+                                            onclick="setPref('cursorStyle', 'grid')"><i
+                                                class="pick-view grid"></i>Grid</button>
+                                        <button class="pick-tile" data-style="plus"
+                                            onclick="setPref('cursorStyle', 'plus')"><i
+                                                class="pick-view plus"></i>Plus</button>
+                                        <button class="pick-tile" data-style="ring"
+                                            onclick="setPref('cursorStyle', 'ring')"><i
+                                                class="pick-view ring"></i>Ring</button>
+                                        <button class="pick-tile" data-style="diagonal"
+                                            onclick="setPref('cursorStyle', 'diagonal')"><i
+                                                class="pick-view diagonal"></i>Diagonal</button>
+                                        <button class="pick-tile" data-style="none"
+                                            onclick="setPref('cursorStyle', 'none')"><i
+                                                class="pick-view"></i>Soft glow</button>
+                                    </div>
+                                </div>
+                                <label class="pref-row pref-sub"><span>Also in the sidebar</span><input type="checkbox"
+                                        class="tt-switch" id="pref-sidebarGlow"
+                                        onchange="setPref('sidebarGlow', this.checked)"></label>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-line">
+                                <div class="card-title">Background character</div>
+                                <div class="preset-toolbar">
+                                    <button class="btn btn-outline btn-sm" id="character-details-btn" hidden aria-expanded="false" onclick="ttToggleCharDetails()"><i
+                                            class="fa-solid fa-sliders"></i> Customize</button>
+                                    <button class="btn btn-outline btn-sm" onclick="ttTriggerCharacter(true)"><i
+                                            class="fa-solid fa-play"></i> Preview</button>
+                                </div>
+                            </div>
+                            <div class="card-note">Pick a silent theme-matched character that appears behind your cards. Click a character to customize style, color, timing &amp; intensity.</div>
+                            <div id="character-grid" class="char-grid" role="group" aria-label="Background character"></div>
+                            <div id="character-details" class="char-details" hidden>
+                                <div class="char-details-head">
+                                    <div class="char-details-meta">
+                                        <span id="character-details-name" class="char-details-name"></span>
+                                        <span id="character-details-desc" class="char-details-desc"></span>
+                                    </div>
+                                </div>
+                                <div class="pref-list pref-group">
+                                    <div class="pref-row"><span>Style</span>
+                                        <div class="pick" id="character-style-pick"></div>
+                                    </div>
+                                    <div class="pref-row pref-sub"><span>Color</span>
+                                        <div class="swatches" id="character-swatches">
+                                            <button class="swatch swatch-auto" data-value="" title="Match theme"
+                                                aria-label="Match theme color" onclick="setPref('characterColor','')"></button>
+                                            <button class="swatch" data-value="#ff5252" style="--sw:#ff5252" title="Fire red"
+                                                aria-label="Fire red" onclick="setPref('characterColor','#ff5252')"></button>
+                                            <button class="swatch" data-value="#f2c14e" style="--sw:#f2c14e" title="Gold amber"
+                                                aria-label="Gold amber" onclick="setPref('characterColor','#f2c14e')"></button>
+                                            <button class="swatch" data-value="#3ecf8e" style="--sw:#3ecf8e" title="Emerald"
+                                                aria-label="Emerald" onclick="setPref('characterColor','#3ecf8e')"></button>
+                                            <button class="swatch" data-value="#35c9d6" style="--sw:#35c9d6" title="Teal"
+                                                aria-label="Teal" onclick="setPref('characterColor','#35c9d6')"></button>
+                                            <button class="swatch" data-value="#a78bfa" style="--sw:#a78bfa" title="Violet"
+                                                aria-label="Violet" onclick="setPref('characterColor','#a78bfa')"></button>
+                                            <button class="swatch" data-value="#ff7eb0" style="--sw:#ff7eb0" title="Rose"
+                                                aria-label="Rose" onclick="setPref('characterColor','#ff7eb0')"></button>
+                                            <button class="swatch" data-value="#f2f2f4" style="--sw:#f2f2f4" title="Ice white"
+                                                aria-label="Ice white" onclick="setPref('characterColor','#f2f2f4')"></button>
+                                            <label class="swatch swatch-custom" title="Pick any color"><input type="color"
+                                                    id="pref-characterColor" aria-label="Pick any character color"
+                                                    oninput="setPref('characterColor', this.value)"></label>
+                                        </div>
+                                    </div>
+                                    <div class="pref-row pref-sub"><span>Appear every</span>
+                                        <div class="seg" id="character-interval-pick">
+                                            <button class="seg-btn" data-interval="1" onclick="setPref('characterInterval', 1)">1m</button>
+                                            <button class="seg-btn" data-interval="2" onclick="setPref('characterInterval', 2)">2m</button>
+                                            <button class="seg-btn" data-interval="5" onclick="setPref('characterInterval', 5)">5m</button>
+                                            <button class="seg-btn" data-interval="10" onclick="setPref('characterInterval', 10)">10m</button>
+                                            <button class="seg-btn" data-interval="15" onclick="setPref('characterInterval', 15)">15m</button>
+                                        </div>
+                                    </div>
+                                    <label class="pref-row pref-sub"><span>Intensity</span><input type="range"
+                                            class="tt-range" min="20" max="100" step="5" id="pref-characterOpacity"
+                                            oninput="setPref('characterOpacity', this.value)"><output
+                                            id="out-characterOpacity"></output></label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-line">
+                                <div class="card-title">Dashboard cards</div>
+                                <button class="btn btn-outline btn-sm" onclick="uiResetDashCards()"><i
+                                        class="fa-solid fa-rotate-left"></i> Reset</button>
+                            </div>
+                            <div class="card-note">Drag cards directly on the Dashboard, or reorder and show/hide them here.</div>
+                            <div id="dash-cards-list" class="pref-list" style="margin-top: 10px;"></div>
+                            <div class="pref-list" style="margin-top: 10px; border-top: 1px solid var(--border-color); padding-top: 4px;">
+                                <label class="pref-row"><span>Show seconds on timer<small>Display 04:28:15 or clean 04:28</small></span><input type="checkbox" class="tt-switch" id="pref-showSeconds" onchange="setPref('showSeconds', this.checked)"></label>
+                                <label class="pref-row"><span>Today's activity feed<small>Show recent punches beside the timer</small></span><input type="checkbox" class="tt-switch" id="pref-showFeed" onchange="setPref('showFeed', this.checked)"></label>
+                                <label class="pref-row"><span>Day timeline bar<small>Show work/break blocks below the timer</small></span><input type="checkbox" class="tt-switch" id="pref-showTrack" onchange="setPref('showTrack', this.checked)"></label>
+                                <label class="pref-row"><span>Sidebar mini-timer<small>Show remaining time when viewing other tabs</small></span><input type="checkbox" class="tt-switch" id="pref-showNavLive" onchange="setPref('showNavLive', this.checked)"></label>
+                            </div>
+                        </div>
                     </section>
                     <section data-tab="general" hidden>
-                        <div class="card"><div class="card-title">General</div><div class="pref-list">
-                            <div class="pref-row"><span>Time format</span><div class="seg" id="time-format">
-                                <button class="seg-btn" data-format="12h" onclick="setPref('timeFormat', '12h')">7:16 PM</button>
-                                <button class="seg-btn" data-format="24h" onclick="setPref('timeFormat', '24h')">19:16</button>
-                            </div></div>
-                            <label class="pref-row"><span>Collapse sidebar to icons</span><input type="checkbox" class="tt-switch" id="pref-sidebarCollapsed" onchange="setPref('sidebarCollapsed', this.checked)"></label>
-                            <label class="pref-row"><span>Keep window always on top</span><input type="checkbox" class="tt-switch" id="pref-alwaysOnTop" onchange="toggleAlwaysOnTop(this.checked)"></label>
-                            <label class="pref-row"><span>Daily break budget</span><span><input type="number" min="5" max="240" class="tt-input tt-num" id="pref-breakBudgetMins" onchange="setPref('breakBudgetMins', +this.value)"> min</span></label>
-                        </div></div>
+                        <div class="card">
+                            <div class="card-title">General</div>
+                            <div class="pref-list">
+                                <div class="pref-row"><span>Time format</span>
+                                    <div class="seg" id="time-format">
+                                        <button class="seg-btn" data-format="12h"
+                                            onclick="setPref('timeFormat', '12h')">7:16 PM</button>
+                                        <button class="seg-btn" data-format="24h"
+                                            onclick="setPref('timeFormat', '24h')">19:16</button>
+                                    </div>
+                                </div>
+                                <label class="pref-row"><span>Collapse sidebar to icons</span><input type="checkbox"
+                                        class="tt-switch" id="pref-sidebarCollapsed"
+                                        onchange="setPref('sidebarCollapsed', this.checked)"></label>
+                                <label class="pref-row"><span>Keep window always on top</span><input type="checkbox"
+                                        class="tt-switch" id="pref-alwaysOnTop"
+                                        onchange="toggleAlwaysOnTop(this.checked)"></label>
+                                <label class="pref-row"><span>Daily break budget</span><span><input type="number"
+                                            min="5" max="240" class="tt-input tt-num" id="pref-breakBudgetMins"
+                                            onchange="setPref('breakBudgetMins', +this.value)"> min</span></label>
+                            </div>
+                        </div>
                     </section>
                     <section data-tab="reminders" hidden>
-                        <div class="card"><div class="card-title">Reminders</div><div class="pref-list">
-                            <label class="pref-row"><span>Desktop notifications</span><input type="checkbox" class="tt-switch" id="pref-desktopNotifications" onchange="setPref('desktopNotifications', this.checked)"></label>
-                            <label class="pref-row"><span>Alert before shift ends <input type="number" min="1" max="120" class="tt-input tt-num" id="pref-notifyBeforeEndMins" onchange="setPref('notifyBeforeEndMins', +this.value)"> min</span><input type="checkbox" class="tt-switch" id="pref-notifyBeforeEnd" onchange="setPref('notifyBeforeEnd', this.checked)"></label>
-                            <label class="pref-row"><span>Alert when overtime starts</span><input type="checkbox" class="tt-switch" id="pref-notifyOvertime" onchange="setPref('notifyOvertime', this.checked)"></label>
-                            <label class="pref-row"><span>Long break alert after <input type="number" min="5" max="240" class="tt-input tt-num" id="pref-longBreakMins" onchange="setPref('longBreakMins', +this.value)"> min</span><input type="checkbox" class="tt-switch" id="pref-notifyLongBreak" onchange="setPref('notifyLongBreak', this.checked)"></label>
-                            <label class="pref-row"><span>Stretch &amp; water every <input type="number" min="10" max="240" class="tt-input tt-num" id="pref-wellnessMins" onchange="setPref('wellnessMins', +this.value)"> min</span><input type="checkbox" class="tt-switch" id="pref-wellnessReminder" onchange="setPref('wellnessReminder', this.checked)"></label>
-                            <label class="pref-row"><span>Idle detection after <input type="number" min="2" max="120" class="tt-input tt-num" id="pref-idleMins" onchange="setPref('idleMins', +this.value)"> min</span><input type="checkbox" class="tt-switch" id="pref-idleDetect" onchange="setPref('idleDetect', this.checked)"></label>
-                        </div></div>
+                        <div class="card">
+                            <div class="card-title">Reminders</div>
+                            <div class="pref-list">
+                                <label class="pref-row"><span>Desktop notifications</span><input type="checkbox"
+                                        class="tt-switch" id="pref-desktopNotifications"
+                                        onchange="setPref('desktopNotifications', this.checked)"></label>
+                                <label class="pref-row"><span>Alert before shift ends <input type="number" min="1"
+                                            max="120" class="tt-input tt-num" id="pref-notifyBeforeEndMins"
+                                            onchange="setPref('notifyBeforeEndMins', +this.value)"> min</span><input
+                                        type="checkbox" class="tt-switch" id="pref-notifyBeforeEnd"
+                                        onchange="setPref('notifyBeforeEnd', this.checked)"></label>
+                                <label class="pref-row"><span>Alert when overtime starts</span><input type="checkbox"
+                                        class="tt-switch" id="pref-notifyOvertime"
+                                        onchange="setPref('notifyOvertime', this.checked)"></label>
+                                <label class="pref-row"><span>Long break alert after <input type="number" min="5"
+                                            max="240" class="tt-input tt-num" id="pref-longBreakMins"
+                                            onchange="setPref('longBreakMins', +this.value)"> min</span><input
+                                        type="checkbox" class="tt-switch" id="pref-notifyLongBreak"
+                                        onchange="setPref('notifyLongBreak', this.checked)"></label>
+                                <label class="pref-row"><span>Stretch &amp; water every <input type="number" min="10"
+                                            max="240" class="tt-input tt-num" id="pref-wellnessMins"
+                                            onchange="setPref('wellnessMins', +this.value)"> min</span><input
+                                        type="checkbox" class="tt-switch" id="pref-wellnessReminder"
+                                        onchange="setPref('wellnessReminder', this.checked)"></label>
+                                <label class="pref-row"><span>Idle detection after <input type="number" min="2"
+                                            max="120" class="tt-input tt-num" id="pref-idleMins"
+                                            onchange="setPref('idleMins', +this.value)"> min</span><input
+                                        type="checkbox" class="tt-switch" id="pref-idleDetect"
+                                        onchange="setPref('idleDetect', this.checked)"></label>
+                            </div>
+                        </div>
                     </section>
                     <section data-tab="data" hidden>
-                        <div class="card"><div class="card-title">Account</div>
+                        <div class="card">
+                            <div class="card-title">Account</div>
                             <div class="set-row">
-                                <div><div id="settings-name" style="font-weight:500;">Loading...</div><div id="settings-email" class="card-note" style="margin:0">---</div></div>
+                                <div>
+                                    <div id="settings-name" style="font-weight:500;">Loading...</div>
+                                    <div id="settings-email" class="card-note" style="margin:0">---</div>
+                                </div>
                                 <button class="btn btn-outline btn-sm" onclick="logout()">Log out</button>
                             </div>
                         </div>
-                        <div class="card"><div class="card-title">Data</div>
-                            <div class="card-note">Syncs automatically every 20 minutes. Backups include day history and preferences, plus any saved notes and tasks.</div>
+                        <div class="card">
+                            <div class="card-title">Data</div>
+                            <div class="card-note">Syncs automatically every 20 minutes. Backups include day history and
+                                preferences, plus any saved notes and tasks.</div>
                             <div class="set-row" style="justify-content:flex-start; gap:8px;">
-                                <button class="btn btn-outline btn-sm" id="sync-btn" onclick="manualSync()"><i id="sync-icon" class="fa-solid fa-arrows-rotate"></i> Sync now</button>
-                                <button class="btn btn-outline btn-sm" onclick="exportLogsCsv()"><i class="fa-solid fa-file-csv"></i> Activity CSV</button>
-                                <button class="btn btn-outline btn-sm" onclick="exportBackup()"><i class="fa-solid fa-download"></i> Back up</button>
-                                <button class="btn btn-outline btn-sm" onclick="document.getElementById('backup-file').click()"><i class="fa-solid fa-upload"></i> Restore</button>
-                                <input type="file" id="backup-file" accept="application/json,.json" style="display:none" onchange="importBackup(this)">
+                                <button class="btn btn-outline btn-sm" id="sync-btn" onclick="manualSync()"><i
+                                        id="sync-icon" class="fa-solid fa-arrows-rotate"></i> Sync now</button>
+                                <button class="btn btn-outline btn-sm" onclick="exportLogsCsv()"><i
+                                        class="fa-solid fa-file-csv"></i> Activity CSV</button>
+                                <button class="btn btn-outline btn-sm" onclick="exportBackup()"><i
+                                        class="fa-solid fa-download"></i> Back up</button>
+                                <button class="btn btn-outline btn-sm"
+                                    onclick="document.getElementById('backup-file').click()"><i
+                                        class="fa-solid fa-upload"></i> Restore</button>
+                                <input type="file" id="backup-file" accept="application/json,.json" style="display:none"
+                                    onchange="importBackup(this)">
                             </div>
                         </div>
-                        <div class="card"><div class="card-title">Reset all data</div>
-                            <div class="set-row" style="margin-top:3px;"><div class="card-note" style="margin:0">Deletes activity, history and saved sessions on this computer. This cannot be undone.</div>
-                                <button class="btn btn-danger btn-sm" onclick="resetData()"><i class="fa-solid fa-trash"></i> Reset all data</button></div>
+                        <div class="card">
+                            <div class="card-title">Reset all data</div>
+                            <div class="set-row" style="margin-top:3px;">
+                                <div class="card-note" style="margin:0">Deletes activity, history and saved sessions on
+                                    this computer. This cannot be undone.</div>
+                                <button class="btn btn-danger btn-sm" onclick="resetData()"><i
+                                        class="fa-solid fa-trash"></i> Reset all data</button>
+                            </div>
                         </div>
                         <div class="set-about">Timetracker Dev Edition v1.0.20 · Built by Talha Shaikh</div>
                     </section>
                     <section data-tab="keys" hidden>
-                        <div class="card"><div class="card-title">Keyboard shortcuts</div>
+                        <div class="card">
+                            <div class="card-title">Keyboard shortcuts</div>
                             <div class="shortcut-list">
                                 <div><kbd>Ctrl</kbd><kbd>K</kbd><span>Search commands</span></div>
                                 <div><kbd>Ctrl</kbd><kbd>1</kbd>to<kbd>6</kbd><span>Switch pages</span></div>
                                 <div><kbd>Ctrl</kbd><kbd>B</kbd><span>Take / end break</span></div>
-                                <div><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd><span>Sync punch-in and breaks</span></div>
+                                <div><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd><span>Sync punch-in and breaks</span>
+                                </div>
                             </div>
                         </div>
                     </section>
@@ -322,26 +824,38 @@
                     <form class="panel" onsubmit="event.preventDefault(); loginToMewurk();">
                         <h2 class="panel-title">Mewurk</h2>
                         <p class="panel-sub">Sign in to see your company attendance and leave.</p>
-                        <div id="mewurk-error-message" class="ds-error" style="display: none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></div>
-                        <div class="field"><label for="mewurk-email-input">Email</label><input type="text" id="mewurk-email-input" class="tt-input" placeholder="you@company.com"></div>
-                        <div class="field"><label for="mewurk-password-input">Password</label><input type="password" id="mewurk-password-input" class="tt-input"></div>
-                        <button id="mewurk-login-btn" type="submit" class="btn btn-block" style="min-height:46px; margin-top:8px;">Sign in</button>
+                        <div id="mewurk-error-message" class="ds-error" style="display: none;"><i
+                                class="fa-solid fa-circle-exclamation"></i> <span></span></div>
+                        <div class="field"><label for="mewurk-email-input">Email</label><input type="text"
+                                id="mewurk-email-input" class="tt-input" placeholder="you@company.com"></div>
+                        <div class="field"><label for="mewurk-password-input">Password</label><input type="password"
+                                id="mewurk-password-input" class="tt-input"></div>
+                        <button id="mewurk-login-btn" type="submit" class="btn btn-block"
+                            style="min-height:46px; margin-top:8px;">Sign in</button>
                     </form>
                 </div>
 
                 <!-- Dashboard View (shown after login) -->
                 <div id="mewurk-dashboard-view" style="display: none;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color);">
                         <div class="header-title" style="margin-bottom: 0;">Mewurk</div>
                         <div style="display: flex; gap: 10px; align-items: center;">
                             <div style="display: flex; gap: 5px; position: relative; z-index: 100;">
                                 <div style="position: relative;">
-                                    <input type="text" id="mewurk-employee-search-input" placeholder="Search employee..." oninput="handleEmployeeSearch()" onfocus="handleEmployeeSearch()" style="padding: 10px 35px 10px 15px; width: 250px; font-size: 13px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; outline: none; font-family: var(--font-ui);">
-                                    <i class="fa-solid fa-search" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text-secondary); pointer-events: none;"></i>
-                                    <div id="mewurk-employee-dropdown" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; margin-top: 4px; max-height: 250px; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+                                    <input type="text" id="mewurk-employee-search-input"
+                                        placeholder="Search employee..." oninput="handleEmployeeSearch()"
+                                        onfocus="handleEmployeeSearch()"
+                                        style="padding: 10px 35px 10px 15px; width: 250px; font-size: 13px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); color: var(--text-primary); border-radius: 6px; outline: none; font-family: var(--font-ui);">
+                                    <i class="fa-solid fa-search"
+                                        style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text-secondary); pointer-events: none;"></i>
+                                    <div id="mewurk-employee-dropdown"
+                                        style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 6px; margin-top: 4px; max-height: 250px; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
                                     </div>
                                 </div>
-                                <button id="mewurk-clear-search-btn" class="btn" style="display: none; padding: 10px 15px; font-size: 13px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-primary);" onclick="clearMewurkSearch()"><i class="fa-solid fa-xmark"></i></button>
+                                <button id="mewurk-clear-search-btn" class="btn"
+                                    style="display: none; padding: 10px 15px; font-size: 13px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-primary);"
+                                    onclick="clearMewurkSearch()"><i class="fa-solid fa-xmark"></i></button>
                             </div>
                             <button class="btn"
                                 style="padding: 10px 15px; width: auto; font-size: 13px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-primary);"
@@ -357,35 +871,56 @@
 
                     <div id="mewurk-profile-container" class="card" style="margin-bottom: 24px;">
                         <div style="display: flex; align-items: flex-start; gap: 20px; margin-bottom: 20px;">
-                            <img id="mewurk-profile-img" src="" alt="Profile" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; display: none; border: 2px solid var(--accent-color);">
+                            <img id="mewurk-profile-img" src="" alt="Profile"
+                                style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; display: none; border: 2px solid var(--accent-color);">
                             <div style="flex: 1;">
                                 <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                                     <div>
-                                        <h2 id="mewurk-user-name" style="font-size: 24px; margin-bottom: 4px; font-weight: 600;">Loading...</h2>
-                                        <p id="mewurk-user-designation" style="font-size: 14px; color: var(--accent-color); margin-bottom: 8px; font-weight: 500;">...</p>
+                                        <h2 id="mewurk-user-name"
+                                            style="font-size: 24px; margin-bottom: 4px; font-weight: 600;">Loading...
+                                        </h2>
+                                        <p id="mewurk-user-designation"
+                                            style="font-size: 14px; color: var(--accent-color); margin-bottom: 8px; font-weight: 500;">
+                                            ...</p>
                                     </div>
-                                    <div id="mewurk-profile-completion" style="display: none; flex-direction: column; align-items: flex-end; font-size: 13px; color: var(--text-secondary);">
-                                        <span style="margin-bottom: 6px;">Profile <span id="mewurk-completion-pct" style="color: var(--success-color); font-weight: bold;">--%</span> Complete</span>
-                                        <div style="width: 120px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden;">
-                                            <div id="mewurk-completion-bar" style="height: 100%; background: var(--success-color); width: 0%;"></div>
+                                    <div id="mewurk-profile-completion"
+                                        style="display: none; flex-direction: column; align-items: flex-end; font-size: 13px; color: var(--text-secondary);">
+                                        <span style="margin-bottom: 6px;">Profile <span id="mewurk-completion-pct"
+                                                style="color: var(--success-color); font-weight: bold;">--%</span>
+                                            Complete</span>
+                                        <div
+                                            style="width: 120px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden;">
+                                            <div id="mewurk-completion-bar"
+                                                style="height: 100%; background: var(--success-color); width: 0%;">
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                                <div style="display: flex; gap: 20px; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px;">
-                                    <span id="mewurk-user-department"><i class="fa-solid fa-briefcase"></i> <span>--</span></span>
-                                    <span id="mewurk-user-office"><i class="fa-solid fa-building"></i> <span>--</span></span>
-                                    <span id="mewurk-user-type"><i class="fa-solid fa-user-tag"></i> <span>--</span></span>
+                                <div
+                                    style="display: flex; gap: 20px; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px;">
+                                    <span id="mewurk-user-department"><i class="fa-solid fa-briefcase"></i>
+                                        <span>--</span></span>
+                                    <span id="mewurk-user-office"><i class="fa-solid fa-building"></i>
+                                        <span>--</span></span>
+                                    <span id="mewurk-user-type"><i class="fa-solid fa-user-tag"></i>
+                                        <span>--</span></span>
                                 </div>
                                 <div style="display: flex; gap: 20px; font-size: 13px; color: var(--text-secondary);">
-                                    <span id="mewurk-user-email"><i class="fa-solid fa-envelope"></i> <span>--</span></span>
-                                    <span id="mewurk-user-mobile"><i class="fa-solid fa-phone"></i> <span>--</span></span>
-                                    <span id="mewurk-user-doj"><i class="fa-solid fa-calendar-alt"></i> Joined: <span>--</span></span>
+                                    <span id="mewurk-user-email"><i class="fa-solid fa-envelope"></i>
+                                        <span>--</span></span>
+                                    <span id="mewurk-user-mobile"><i class="fa-solid fa-phone"></i>
+                                        <span>--</span></span>
+                                    <span id="mewurk-user-doj"><i class="fa-solid fa-calendar-alt"></i> Joined:
+                                        <span>--</span></span>
                                 </div>
                             </div>
                         </div>
-                        <div style="display: flex; gap: 40px; border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 15px;">
+                        <div
+                            style="display: flex; gap: 40px; border-top: 1px solid var(--border-color); padding-top: 15px; margin-top: 15px;">
                             <div style="display: flex; align-items: center; gap: 12px;">
-                                <div style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); border: 1px solid rgba(255,255,255,0.1);"><i class="fa-solid fa-user-shield"></i></div>
+                                <div
+                                    style="width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); border: 1px solid rgba(255,255,255,0.1);">
+                                    <i class="fa-solid fa-user-shield"></i></div>
                                 <div>
                                     <div style="font-size: 13px; color: var(--text-secondary);">HR Manager</div>
                                     <div id="mewurk-user-hr" style="font-size: 14px; font-weight: 500;">--</div>
@@ -395,41 +930,68 @@
                     </div>
 
                     <!-- Dashboard Widgets Placeholder -->
-                    <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: 600; margin-top: 30px;">Overview <span style="font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-left: 10px;">Drag cards to rearrange</span></h3>
-                    <div id="mewurk-widgets-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 24px;">
-                        <div class="card" data-id="widget-requests" style="padding: 20px; text-align: center; cursor: grab;">
-                            <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;"><i class="fa-solid fa-clock-rotate-left"></i> Pending Requests</div>
-                            <div id="widget-requests-content" style="font-size: 28px; font-weight: 700; color: #fff;">0</div>
-                            <div id="widget-requests-sub" style="font-size: 13px; color: var(--text-secondary); margin-top: 6px;">leave applications</div>
+                    <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: 600; margin-top: 30px;">Overview <span
+                            style="font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-left: 10px;">Drag
+                            cards to rearrange</span></h3>
+                    <div id="mewurk-widgets-grid"
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 24px;">
+                        <div class="card" data-id="widget-requests"
+                            style="padding: 20px; text-align: center; cursor: grab;">
+                            <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;"><i
+                                    class="fa-solid fa-clock-rotate-left"></i> Pending Requests</div>
+                            <div id="widget-requests-content" style="font-size: 28px; font-weight: 700; color: #fff;">0
+                            </div>
+                            <div id="widget-requests-sub"
+                                style="font-size: 13px; color: var(--text-secondary); margin-top: 6px;">leave
+                                applications</div>
                         </div>
-                        <div class="card" data-id="widget-leaves" style="padding: 20px; text-align: center; cursor: grab; position: relative;">
-                            <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;"><i class="fa-solid fa-umbrella-beach"></i> Team on Leave</div>
-                            <div id="widget-leaves-content" style="font-size: 28px; font-weight: 700; color: #fff;">0</div>
+                        <div class="card" data-id="widget-leaves"
+                            style="padding: 20px; text-align: center; cursor: grab; position: relative;">
+                            <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;"><i
+                                    class="fa-solid fa-umbrella-beach"></i> Team on Leave</div>
+                            <div id="widget-leaves-content" style="font-size: 28px; font-weight: 700; color: #fff;">0
+                            </div>
                         </div>
-                        <div class="card" data-id="widget-holidays" style="padding: 20px; text-align: center; cursor: grab;">
-                            <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;"><i class="fa-solid fa-calendar-check"></i> Upcoming Holidays</div>
-                            <div id="widget-holidays-content" style="font-size: 14px; color: #fff; margin-top: 20px;">No upcoming holidays</div>
+                        <div class="card" data-id="widget-holidays"
+                            style="padding: 20px; text-align: center; cursor: grab;">
+                            <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 15px;"><i
+                                    class="fa-solid fa-calendar-check"></i> Upcoming Holidays</div>
+                            <div id="widget-holidays-content" style="font-size: 14px; color: #fff; margin-top: 20px;">No
+                                upcoming holidays</div>
                         </div>
-                        <div class="card" data-id="widget-celebrations" style="padding: 20px; text-align: center; cursor: grab; position: relative;">
-                            <div style="display: flex; justify-content: center; align-items: center; gap: 6px; margin-bottom: 15px;">
-                                <div style="color: var(--text-secondary); font-size: 13px; margin-right: 4px;"><i class="fa-solid fa-cake-candles"></i> Celebrations</div>
-                                <div style="display: flex; align-items: center; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 4px; overflow: hidden;">
-                                    <input type="date" id="celebration-date-picker" style="background: transparent; border: none; color: var(--text-secondary); padding: 2px 5px; font-size: 13px; outline: none; cursor: pointer;">
-                                    <button onclick="filterCelebrationsByDate()" style="background: rgba(255,255,255,0.05); border: none; border-left: 1px solid var(--border-color); color: var(--text-secondary); padding: 4px 8px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'"><i class="fa-solid fa-search" style="font-size: 12px;"></i></button>
+                        <div class="card" data-id="widget-celebrations"
+                            style="padding: 20px; text-align: center; cursor: grab; position: relative;">
+                            <div
+                                style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 15px;">
+                                <div style="color: var(--text-secondary); font-size: 13px;"><i
+                                        class="fa-solid fa-cake-candles"></i> Celebrations</div>
+                                <div
+                                    style="display: flex; align-items: center; max-width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden;">
+                                    <input type="date" id="celebration-date-picker"
+                                        style="min-width: 0; flex: 1; background: transparent; border: none; color: var(--text-secondary); padding: 3px 6px; font-size: 12px; outline: none; cursor: pointer;">
+                                    <button onclick="filterCelebrationsByDate()" title="Filter by date" aria-label="Filter celebrations by date"
+                                        style="flex-shrink: 0; background: rgba(255,255,255,0.05); border: none; border-left: 1px solid var(--border-color); color: var(--text-secondary); padding: 5px 8px; cursor: pointer; transition: background 0.2s;"
+                                        onmouseover="this.style.background='rgba(255,255,255,0.1)'"
+                                        onmouseout="this.style.background='rgba(255,255,255,0.05)'"><i
+                                            class="fa-solid fa-search" style="font-size: 12px;"></i></button>
                                 </div>
                             </div>
-                            <div id="widget-celebrations-content" style="font-size: 14px; color: #fff; margin-top: 20px;">No upcoming celebrations</div>
+                            <div id="widget-celebrations-content"
+                                style="font-size: 14px; color: #fff; margin-top: 20px;">No upcoming celebrations</div>
                         </div>
                     </div>
 
                     <!-- Monthly Stats -->
                     <div class="card" style="margin-bottom: 24px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; flex-wrap: wrap;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; flex-wrap: wrap;">
                             <h3 style="font-size: 18px; font-weight: 600; margin: 0;">Monthly Overview</h3>
                             <div class="month-nav">
-                                <button class="icon-btn" onclick="shiftMewurkMonth(-1)" title="Previous month"><i class="fa-solid fa-chevron-left"></i></button>
+                                <button class="icon-btn" onclick="shiftMewurkMonth(-1)" title="Previous month"><i
+                                        class="fa-solid fa-chevron-left"></i></button>
                                 <span id="mewurk-month-label">--</span>
-                                <button class="icon-btn" id="mewurk-month-next" onclick="shiftMewurkMonth(1)" title="Next month"><i class="fa-solid fa-chevron-right"></i></button>
+                                <button class="icon-btn" id="mewurk-month-next" onclick="shiftMewurkMonth(1)"
+                                    title="Next month"><i class="fa-solid fa-chevron-right"></i></button>
                             </div>
                         </div>
                         <div id="mewurk-stats-grid"
@@ -441,11 +1003,17 @@
 
                     <!-- Today's Attendance -->
                     <div class="card" style="margin-bottom: 24px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; flex-wrap: wrap;">
-                            <h3 id="mewurk-attendance-title" style="font-size: 18px; font-weight: 600; margin: 0;">Today's Attendance</h3>
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; flex-wrap: wrap;">
+                            <h3 id="mewurk-attendance-title" style="font-size: 18px; font-weight: 600; margin: 0;">
+                                Today's Attendance</h3>
                             <div style="display: flex; gap: 6px; align-items: center;">
-                                <input type="date" id="mewurk-attendance-date" class="tt-input" style="width: auto; padding: 5px 8px; font-size: 12px;" onchange="onMewurkAttendanceDateChange(this.value)">
-                                <button id="mewurk-attendance-today-btn" class="btn btn-outline" style="font-size: 13px; padding: 5px 10px; display: none;" onclick="resetMewurkAttendanceDate()">Today</button>
+                                <input type="date" id="mewurk-attendance-date" class="tt-input"
+                                    style="width: auto; padding: 5px 8px; font-size: 12px;"
+                                    onchange="onMewurkAttendanceDateChange(this.value)">
+                                <button id="mewurk-attendance-today-btn" class="btn btn-outline"
+                                    style="font-size: 13px; padding: 5px 10px; display: none;"
+                                    onclick="resetMewurkAttendanceDate()">Today</button>
                             </div>
                         </div>
                         <div id="mewurk-day-summary"></div>
@@ -457,15 +1025,23 @@
 
                     <!-- Leave History -->
                     <div class="card">
-                        <h3 style="margin-bottom: 14px; font-size: 18px; font-weight: 600;"><i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-color); margin-right: 8px;"></i> Recent Leave Applications</h3>
+                        <h3 style="margin-bottom: 14px; font-size: 18px; font-weight: 600;"><i
+                                class="fa-solid fa-clock-rotate-left"
+                                style="color: var(--accent-color); margin-right: 8px;"></i> Recent Leave Applications
+                        </h3>
                         <div class="seg" id="mewurk-leave-filter" style="margin-bottom: 14px;">
-                            <button class="seg-btn active" data-filter="All" onclick="setMewurkLeaveFilter('All')">All</button>
-                            <button class="seg-btn" data-filter="Approved" onclick="setMewurkLeaveFilter('Approved')">Approved</button>
-                            <button class="seg-btn" data-filter="Pending" onclick="setMewurkLeaveFilter('Pending')">Pending</button>
-                            <button class="seg-btn" data-filter="Rejected" onclick="setMewurkLeaveFilter('Rejected')">Rejected</button>
+                            <button class="seg-btn active" data-filter="All"
+                                onclick="setMewurkLeaveFilter('All')">All</button>
+                            <button class="seg-btn" data-filter="Approved"
+                                onclick="setMewurkLeaveFilter('Approved')">Approved</button>
+                            <button class="seg-btn" data-filter="Pending"
+                                onclick="setMewurkLeaveFilter('Pending')">Pending</button>
+                            <button class="seg-btn" data-filter="Rejected"
+                                onclick="setMewurkLeaveFilter('Rejected')">Rejected</button>
                         </div>
                         <div id="mewurk-leave-history-container">
-                            <div style="text-align: center; padding: 40px; color: var(--text-secondary);">Loading leave history...</div>
+                            <div style="text-align: center; padding: 40px; color: var(--text-secondary);">Loading leave
+                                history...</div>
                         </div>
                     </div>
                 </div>
@@ -478,12 +1054,23 @@
                 <!-- Signed out -->
                 <div id="ds-login-view" class="ds-login">
                     <div class="ds-login-card">
-                        <div class="ds-logo"><i class="fa-solid fa-fingerprint"></i></div>
+                        <div class="ds-logo"><i class="fa-solid fa-devstree"></i></div>
                         <h2>Devstree Attendance</h2>
-                        <p>Your face-attendance punches from Devstree Resource Management. Sign in with your <b>@devstree.in</b> / <b>@devstree.com</b> Google account.</p>
-                        <div id="ds-login-error" class="ds-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></div>
+                        <p>Your face-attendance punches from Devstree Resource Management. Sign in with your
+                            <b>@devstree.in</b> / <b>@devstree.com</b> Google account.</p>
+                        <div id="ds-login-error" class="ds-error" style="display:none;"><i
+                                class="fa-solid fa-circle-exclamation"></i> <span></span></div>
                         <button id="ds-login-btn" class="ds-google-btn" onclick="dsLogin()">
-                            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+                            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                                <path fill="#FFC107"
+                                    d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+                                <path fill="#FF3D00"
+                                    d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+                                <path fill="#4CAF50"
+                                    d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+                                <path fill="#1976D2"
+                                    d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+                            </svg>
                             <span>Continue with Google</span>
                         </button>
                         <div class="ds-hint">A Devstree sign-in window will open. Close it to cancel.</div>
@@ -496,16 +1083,22 @@
                         <div class="header-title">Devstree Attendance</div>
                         <div class="ds-actions">
                             <input type="date" id="ds-date" class="tt-input" onchange="dsSetDate(this.value)">
-                            <button id="ds-today-btn" class="btn btn-outline ds-small-btn" style="display:none;" onclick="dsSetDate(null)">Today</button>
-                            <button class="btn btn-outline ds-small-btn" onclick="dsRefresh()" title="Refresh"><i class="fa-solid fa-rotate" id="ds-refresh-icon"></i></button>
-                            <button class="btn btn-danger ds-small-btn" onclick="dsLogout()" title="Sign out"><i class="fa-solid fa-logout"></i></button>
+                            <button id="ds-today-btn" class="btn btn-outline ds-small-btn" style="display:none;"
+                                onclick="dsSetDate(null)">Today</button>
+                            <button class="btn btn-outline ds-small-btn" onclick="dsRefresh()" title="Refresh"><i
+                                    class="fa-solid fa-rotate" id="ds-refresh-icon"></i></button>
+                            <button class="btn btn-danger ds-small-btn" onclick="dsLogout()" title="Sign out"><i
+                                    class="fa-solid fa-logout"></i></button>
                         </div>
                     </div>
                     <div id="ds-user-line" class="ds-user-line"></div>
-                    <div id="ds-error" class="ds-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></div>
+                    <div id="ds-error" class="ds-error" style="display:none;"><i
+                            class="fa-solid fa-circle-exclamation"></i> <span></span></div>
 
                     <div id="ds-stats" class="ds-stats"></div>
-                    <div id="ds-track-card" class="card" style="display:none;"><div id="ds-track" class="track" style="margin-top:0;"></div></div>
+                    <div id="ds-track-card" class="card" style="display:none;">
+                        <div id="ds-track" class="track" style="margin-top:0;"></div>
+                    </div>
 
                     <div class="card">
                         <div class="ds-card-head">
@@ -524,7 +1117,8 @@
     <!-- Popups sit outside the content area so they also cover the sidebar -->
     <div id="custom-modal" style="display: none;">
         <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-            <button class="icon-btn dialog-close" onclick="closeModal()" title="Close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            <button class="icon-btn dialog-close" onclick="closeModal()" title="Close" aria-label="Close"><i
+                    class="fa-solid fa-xmark"></i></button>
             <h3 id="modal-title">Edit value</h3>
             <p id="modal-desc"></p>
             <input type="number" id="modal-input" aria-labelledby="modal-title">
@@ -551,7 +1145,8 @@
         </div>
     </div>
     <div id="tt-confirm" class="palette-overlay">
-        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="tt-confirm-title" aria-describedby="tt-confirm-msg">
+        <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="tt-confirm-title"
+            aria-describedby="tt-confirm-msg">
             <div class="dialog-icon"><i id="tt-confirm-icon"></i></div>
             <h3 id="tt-confirm-title">Confirm</h3>
             <p id="tt-confirm-msg"></p>
@@ -568,15 +1163,18 @@
                 <div id="update-banner-title" class="update-banner-title">Downloading update…</div>
                 <div id="update-banner-sub" class="update-banner-sub"></div>
             </div>
-            <button class="icon-btn" onclick="dismissUpdateBanner()" title="Hide" aria-label="Hide"><i class="fa-solid fa-xmark"></i></button>
+            <button class="icon-btn" onclick="dismissUpdateBanner()" title="Hide" aria-label="Hide"><i
+                    class="fa-solid fa-xmark"></i></button>
         </div>
         <div id="update-banner-progress" class="update-banner-progress"><span></span></div>
         <div id="update-banner-notes" class="update-notes" hidden></div>
         <div id="update-banner-actions" class="update-banner-actions" hidden>
-            <button id="update-notes-toggle" class="btn btn-outline btn-sm" onclick="toggleUpdateNotes()" hidden>What's new</button>
+            <button id="update-notes-toggle" class="btn btn-outline btn-sm" onclick="toggleUpdateNotes()" hidden>What's
+                new</button>
             <span></span>
             <button class="btn btn-outline btn-sm" onclick="dismissUpdateBanner()">Later</button>
-            <button id="update-restart-btn" class="btn btn-sm" onclick="installUpdate()"><i class="fa-solid fa-rotate"></i> Restart now</button>
+            <button id="update-restart-btn" class="btn btn-sm" onclick="installUpdate()"><i
+                    class="fa-solid fa-rotate"></i> Restart now</button>
         </div>
     </div>
     <div id="toast" class="toast">Action Completed</div>
@@ -687,7 +1285,9 @@
         function renderUpdateState() {
             const u = updateInfo;
             const ready = u.status === 'ready';
-            const active = u.status === 'downloading' || ready;
+            const available = u.status === 'available';
+            const actionable = ready || available;
+            const active = u.status === 'downloading' || actionable;
             const name = u.version ? 'v' + u.version : 'update';
             const notesHtml = renderUpdateNotes(u.notes);
 
@@ -695,37 +1295,51 @@
             const banner = document.getElementById('update-banner');
             banner.hidden = !active || updateBannerHidden;
             banner.classList.toggle('ready', ready);
+            banner.classList.toggle('available', available);
             document.getElementById('update-banner-icon').innerHTML = ready
                 ? '<i class="fa-solid fa-circle-check"></i>'
                 : '<i class="fa-solid fa-download"></i>';
             document.getElementById('update-banner-title').textContent = ready
                 ? (u.version ? 'v' + u.version : 'A new version') + ' is ready to install'
-                : 'Downloading ' + name + '…';
+                : available
+                    ? (u.version ? 'v' + u.version : 'A new version') + ' is available'
+                    : 'Downloading ' + name + '…';
             document.getElementById('update-banner-sub').textContent = ready
                 ? 'Restart to finish. Your timer and data are kept. Choose Later and it installs the next time you open Timetracker.'
-                : 'You can keep working while it downloads.';
-            document.getElementById('update-banner-progress').hidden = ready;
-            document.getElementById('update-banner-actions').hidden = !ready;
+                : available
+                    ? 'Download the new package to update. Your timer and data are kept.'
+                    : 'You can keep working while it downloads.';
+            document.getElementById('update-banner-progress').hidden = actionable;
+            document.getElementById('update-banner-actions').hidden = !actionable;
+            const restartBtn = document.getElementById('update-restart-btn');
+            restartBtn.disabled = false;
+            restartBtn.innerHTML = available
+                ? '<i class="fa-solid fa-download"></i> Download'
+                : '<i class="fa-solid fa-rotate"></i> Restart now';
             const bannerNotes = document.getElementById('update-banner-notes');
             if (bannerNotes.dataset.src !== (u.notes || '')) {
                 bannerNotes.innerHTML = notesHtml;
                 bannerNotes.dataset.src = u.notes || '';
             }
-            if (!notesHtml || !ready) bannerNotes.hidden = true;
+            if (!notesHtml || !actionable) bannerNotes.hidden = true;
             const notesToggle = document.getElementById('update-notes-toggle');
             notesToggle.hidden = !notesHtml;
             notesToggle.textContent = bannerNotes.hidden ? "What's new" : 'Hide notes';
 
             // Dashboard button: brings the banner back after "Later".
-            document.getElementById('update-btn-dash').style.display = ready && updateBannerHidden ? 'flex' : 'none';
-            document.getElementById('update-btn-dash-label').textContent = u.version ? 'Update to v' + u.version : 'Update ready';
+            document.getElementById('update-btn-dash').style.display = actionable && updateBannerHidden ? 'flex' : 'none';
+            document.getElementById('update-btn-dash-label').textContent = u.version ? 'Update to v' + u.version : 'Update available';
 
             // Settings card
             document.getElementById('update-card-settings').style.display = active ? 'block' : 'none';
             document.getElementById('update-status-text').textContent = ready
                 ? name + ' downloaded, ready to install'
-                : 'Downloading ' + name + '…';
-            document.getElementById('update-settings-btn').style.display = ready ? 'flex' : 'none';
+                : available
+                    ? name + ' is available to download'
+                    : 'Downloading ' + name + '…';
+            const settingsBtn = document.getElementById('update-settings-btn');
+            settingsBtn.style.display = actionable ? 'flex' : 'none';
+            settingsBtn.textContent = available ? 'Download update' : 'Restart & update';
             const settingsNotes = document.getElementById('update-settings-notes');
             settingsNotes.innerHTML = notesHtml;
             settingsNotes.style.display = notesHtml ? 'block' : 'none';
@@ -880,7 +1494,7 @@
             uiSetTimer(timerEl, formatTime(isOvertime ? m.overtimeMs : m.remainingMs));
             document.getElementById('work-timer-label').innerText = isOvertime ? 'Overtime' : 'Work remaining';
             const away = formatDurationShort(isOvertime ? m.overtimeMs : m.remainingMs).replace(/^0h 0?/, '');
-            document.getElementById('eta-label').textContent = isOvertime ? `Ended ${away} ago` : `Ends in ${away}`;
+            document.getElementById('eta-label').textContent = isOvertime ? `Shift ended · ${away} ago` : `Ends at · in ${away}`;
             document.getElementById('break-timer').innerText = formatTime(m.totalBreaks, true);
             document.getElementById('eta-display').innerText = fmtClock(m.endTime);
 
@@ -1218,6 +1832,12 @@
         }
 
         function installUpdate() {
+            if (updateInfo.status === 'available') {
+                api.invoke('open-update-download')
+                    .then(() => showToast('Opening download in your browser…'))
+                    .catch(() => showToast('Could not open download link'));
+                return;
+            }
             if (updateInfo.status !== 'ready') return;
             saveState();
             const btn = document.getElementById('update-restart-btn');
@@ -2076,30 +2696,30 @@
                     const data = await response.json();
                     if (data.isSuccess && data.data) {
                         const profile = data.data;
-                        
+
                         const img = document.getElementById('mewurk-profile-img');
                         img.style.display = 'none';
                         img.src = '';
-                        
+
                         if (profile.profileImageUrl) {
                             img.src = profile.profileImageUrl;
                             img.style.display = 'block';
                         }
-                        
+
                         document.getElementById('mewurk-user-designation').textContent = profile.designationName || 'Employee';
-                        
+
                         const setField = (id, value) => {
                             const el = document.getElementById(id);
                             if (el && el.querySelector('span')) {
                                 el.querySelector('span').textContent = value || '--';
                             }
                         };
-                        
+
                         setField('mewurk-user-department', profile.departmentName);
                         setField('mewurk-user-office', profile.officeName);
                         setField('mewurk-user-type', profile.employeeTypeName);
                         setField('mewurk-user-mobile', profile.mobileNumber);
-                        
+
                         document.getElementById('mewurk-user-hr').textContent = profile.hrManagerName ? profile.hrManagerName.trim() : '--';
 
                         if (profile.percentage !== undefined) {
@@ -2107,7 +2727,7 @@
                             document.getElementById('mewurk-completion-pct').textContent = profile.percentage + '%';
                             document.getElementById('mewurk-completion-bar').style.width = profile.percentage + '%';
                         }
-                        
+
                         if (profile.dateOfJoining) {
                             const doj = new Date(profile.dateOfJoining);
                             setField('mewurk-user-doj', doj.toLocaleDateString());
@@ -2269,19 +2889,19 @@
         function filterCelebrationsByDate() {
             const dateStr = document.getElementById('celebration-date-picker').value;
             if (!dateStr) return;
-            
+
             // The API returns the ORIGINAL year (e.g. 2018-07-02), so we must only compare Month and Day (MM-DD)
             const targetMonthDay = dateStr.substring(5, 10);
-            
+
             const filtered = window.mewurkWidgetData.allCelebrations.filter(c => {
                 if (!c.date) return false;
                 const cMonthDay = c.date.substring(5, 10);
                 return cMonthDay === targetMonthDay;
             });
-            
+
             window.mewurkWidgetData.celebrations = filtered;
             window.mewurkWidgetData.currentCelebration = 0;
-            
+
             const container = document.getElementById('widget-celebrations-content');
             if (filtered.length === 0) {
                 container.innerHTML = 'No celebrations';
@@ -2350,7 +2970,7 @@
                     if (leaveData.isSuccess && leaveData.data) {
                         const todayStr = new Date().toISOString().split('T')[0];
                         const todaysLeaves = leaveData.data.filter(l => l.date && l.date.startsWith(todayStr));
-                        
+
                         window.mewurkWidgetData.leaves = todaysLeaves;
                         window.mewurkWidgetData.currentLeave = 0;
                         renderLeaveWidget();
@@ -2366,7 +2986,7 @@
                     const celData = await celRes.json();
                     if (celData.isSuccess && celData.data) {
                         window.mewurkWidgetData.allCelebrations = celData.data;
-                        
+
                         // Set picker to today and filter
                         const todayStr = new Date().toISOString().split('T')[0];
                         const picker = document.getElementById('celebration-date-picker');
@@ -2404,18 +3024,18 @@
         function handleEmployeeSearch() {
             const input = document.getElementById('mewurk-employee-search-input').value.toLowerCase();
             const dropdown = document.getElementById('mewurk-employee-dropdown');
-            
+
             if (!input) {
                 dropdown.style.display = 'none';
                 return;
             }
-            
+
             const matches = allMewurkEmployees.filter(emp => {
                 if (emp.employeeCode == mewurkData.userModel.employeeCode) return false;
                 const name = (emp.firstName + ' ' + emp.lastName).toLowerCase();
                 return name.includes(input);
             });
-            
+
             if (matches.length > 0) {
                 let html = '';
                 matches.forEach(emp => {
@@ -2441,7 +3061,7 @@
             document.getElementById('mewurk-employee-search-input').value = name;
             document.getElementById('mewurk-employee-dropdown').style.display = 'none';
             document.getElementById('mewurk-clear-search-btn').style.display = 'block';
-            
+
             isMewurkSearching = true;
             mewurkSearchCode = code;
             clearMewurkDateView();
@@ -2457,12 +3077,12 @@
             clearMewurkDateView();
             document.getElementById('mewurk-employee-search-input').value = '';
             document.getElementById('mewurk-clear-search-btn').style.display = 'none';
-            
+
             showToast("Viewing your profile");
-            
+
             await loadMewurkEmployeeProfile();
             await loadMewurkTodayAttendance();
-            
+
             if (mewurkData.liveInterval) clearInterval(mewurkData.liveInterval);
             mewurkData.liveInterval = setInterval(updateMewurkLiveCalculations, 1000);
             updateMewurkLiveCalculations();
@@ -2475,7 +3095,7 @@
                 const currentYear = new Date().getFullYear();
                 const fromDate = `${currentYear}-01-01T00:00:00Z`;
                 const toDate = `${currentYear}-12-31T11:59:59Z`;
-                
+
                 const response = await fetchMewurkWithAuth('https://app.mewurk.com/api/v1/leaveservice/leaveapplication/details', {
                     method: 'POST',
                     body: JSON.stringify({
@@ -2538,7 +3158,7 @@
                 recentLeaves.forEach(leave => {
                     let statusColor = "var(--text-secondary)";
                     let statusBg = "rgba(255,255,255,0.05)";
-                    
+
                     if (leave.status === "Approved") {
                         statusColor = "var(--success-color)";
                         statusBg = "rgba(62, 207, 142, 0.15)";
@@ -2563,7 +3183,7 @@
                         </div>
                     `;
                 });
-                
+
                 html += '</div>';
                 if (filtered.length > 5) {
                     html += `<button class="btn btn-outline" style="width: 100%; margin-top: 12px; font-size: 12px; padding: 8px;" onclick="toggleMewurkLeavesExpanded()">
@@ -2848,18 +3468,49 @@
             errorDiv.style.display = 'flex';
         }
     </script>
-    <script src="look.js"></script>
-    <script src="features.js"></script>
-    <script src="ui.js"></script>
-    <script src="devstree.js"></script>
+    <script src="scripts/look.js"></script>
+    <script src="scripts/features.js"></script>
+    <script src="scripts/characters.js"></script>
+    <script src="scripts/ui.js"></script>
+    <script src="scripts/devstree.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             // Wait a moment for UI to be ready
             setTimeout(() => {
+                if (!window.Sortable) return;
+
+                // Same smooth sliding SortableJS arrangement on the main Dashboard cards.
+                const dashGrid = document.getElementById('dash-grid');
+                if (dashGrid) {
+                    dashGrid.dataset.sortable = '1';
+                    dashGrid.querySelectorAll('[data-card]').forEach(el => el.removeAttribute('draggable'));
+                    let beforeOrder = '';
+                    Sortable.create(dashGrid, {
+                        animation: 180,
+                        easing: 'cubic-bezier(.22, 1, .36, 1)',
+                        ghostClass: 'sortable-ghost',
+                        chosenClass: 'sortable-chosen',
+                        dragClass: 'sortable-drag',
+                        dataIdAttr: 'data-card',
+                        filter: 'button, a, input, label, select, textarea',
+                        preventOnFilter: false,
+                        onStart: function () {
+                            beforeOrder = this.toArray().join(',');
+                        },
+                        onEnd: function () {
+                            const order = this.toArray();
+                            if (order.join(',') !== beforeOrder) {
+                                setPref('dashOrder', order);
+                                showToast('Dashboard layout saved');
+                            }
+                        }
+                    });
+                }
+
                 const grid = document.getElementById('mewurk-widgets-grid');
-                if (grid && window.Sortable) {
-                    const sortable = Sortable.create(grid, {
+                if (grid) {
+                    Sortable.create(grid, {
                         animation: 150,
                         ghostClass: 'sortable-ghost',
                         chosenClass: 'sortable-chosen',
@@ -2877,7 +3528,7 @@
                         group: "mewurk-widgets"
                     });
                 }
-            }, 1000);
+            }, 400);
         });
     </script>
 </body>

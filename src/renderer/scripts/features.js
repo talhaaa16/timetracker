@@ -62,9 +62,23 @@ const TT_DEFAULT_PREFS = {
     sidebarCollapsed: false,
     trackStyle: 'outline',
     overColor: '#5b9bff',
+    dashOrder: ['break', 'punch', 'week'],
+    dashCards: { break: true, punch: true, week: true },
+    customPresets: [],
     ...LOOK_DEFAULTS
 };
-let ttPrefs = { ...TT_DEFAULT_PREFS, ...ttLoadJson(TT_PREF_KEY, {}) };
+const ttSavedPrefs = ttLoadJson(TT_PREF_KEY, {});
+let ttPrefs = { ...TT_DEFAULT_PREFS, ...ttSavedPrefs };
+if (!Object.prototype.hasOwnProperty.call(ttSavedPrefs, 'cursorStyle') && ttSavedPrefs.cursorDots === false) {
+    ttPrefs.cursorStyle = 'none';
+}
+if (!Object.prototype.hasOwnProperty.call(ttSavedPrefs, 'characterType') && ttSavedPrefs.dragonStyle && ttSavedPrefs.dragonStyle !== 'off') {
+    ttPrefs.characterType = 'dragon';
+    ttPrefs.characterStyle = ttSavedPrefs.dragonStyle;
+    if (ttSavedPrefs.dragonInterval) ttPrefs.characterInterval = ttSavedPrefs.dragonInterval;
+    if (ttSavedPrefs.dragonOpacity) ttPrefs.characterOpacity = ttSavedPrefs.dragonOpacity;
+    if (ttSavedPrefs.dragonColor) ttPrefs.characterColor = ttSavedPrefs.dragonColor;
+}
 
 function ttSavePrefs() {
     ttSaveJson(TT_PREF_KEY, ttPrefs);
@@ -694,14 +708,14 @@ async function renderInsights() {
     const BAR_AREA = 90, LABEL_H = 22;
     const todayKey = dayKey(0).key;
 
-    chart.innerHTML = days.map(d => {
+    chart.innerHTML = days.map((d, idx) => {
         const worked = d.entry ? d.entry.workedMs || 0 : 0;
         const met = d.entry && worked >= (d.entry.requiredMs || targetMs);
         const h = d.entry ? Math.max(2, (worked / maxMs) * BAR_AREA) : 2;
         const label = d.date.toLocaleDateString([], { weekday: 'short' }).slice(0, 3);
         return `<div class="bar-col" title="${d.date.toDateString()}: ${d.entry ? formatDurationShort(worked) : 'no data'}">
             <div class="bar-val">${d.entry ? hours(worked) : ''}</div>
-            <div class="bar ${met ? 'met' : ''} ${d.key === todayKey ? 'today' : ''}" style="height:${h}px; ${d.entry ? '' : 'opacity:0.5;'}"></div>
+            <div class="bar ${met ? 'met' : ''} ${d.key === todayKey ? 'today' : ''}" style="height:${h}px; animation-delay:${idx * 45}ms; ${d.entry ? '' : 'opacity:0.5;'}"></div>
             <div class="bar-label">${label}</div>
         </div>`;
     }).join('') + `<div class="bar-target" style="bottom:${LABEL_H + (targetMs / maxMs) * BAR_AREA}px"></div>`;
@@ -889,7 +903,7 @@ const TT_COMMANDS = [
     { label: 'Go to Activity', icon: 'fa-list-ul', hint: 'Ctrl+2', run: () => switchView('logs') },
     { label: 'Go to Insights', icon: 'fa-chart-column', hint: 'Ctrl+3', run: () => switchView('insights') },
     { label: 'Go to Mewurk HRMS', icon: 'fa-building', hint: 'Ctrl+4', run: () => switchView('mewurk') },
-    { label: 'Go to Devstree Attendance', icon: 'fa-fingerprint', hint: 'Ctrl+5', run: () => switchView('devstree') },
+    { label: 'Go to Devstree Attendance', icon: 'fa-devstree', hint: 'Ctrl+5', run: () => switchView('devstree') },
     { label: 'Go to Settings', icon: 'fa-cog', hint: 'Ctrl+6', run: () => switchView('settings') },
     { label: 'Take / end break', icon: 'fa-mug-hot', hint: 'Ctrl+B', run: ttQuickBreak },
     { label: 'Sync punch-in & breaks (Devstree / Mewurk)', icon: 'fa-rotate', hint: 'Ctrl+Shift+S', run: () => syncPunchInFromMewurk() },

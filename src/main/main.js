@@ -4,7 +4,7 @@ if (require("electron-squirrel-startup")) {
     process.exit(0);
 }
 
-const { app, BrowserWindow, ipcMain, autoUpdater, powerMonitor, session, net } = require("electron");
+const { app, BrowserWindow, ipcMain, autoUpdater, powerMonitor, session, net, shell } = require("electron");
 
 // Disable Hardware Acceleration to prevent GPU crashes on startup
 app.disableHardwareAcceleration();
@@ -48,7 +48,7 @@ function createWindow() {
         minHeight: 520,
         backgroundColor: "#000000", // no white flash before the page paints
         resizable: true,
-        icon: path.join(__dirname, process.platform === "win32" ? "icon.ico" : "icon.png"),
+        icon: path.join(__dirname, "..", "..", "assets", process.platform === "win32" ? "icon.ico" : "icon.png"),
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
             nodeIntegration: false,
@@ -59,7 +59,7 @@ function createWindow() {
 
     // Stay signed in across restarts and days: reopen the dashboard for the
     // remembered account; only show the login screen after an explicit logout.
-    mainWindow.loadFile(restoreSavedLogin() ? "index.html" : "login.html");
+    mainWindow.loadFile(path.join(__dirname, "..", "renderer", restoreSavedLogin() ? "index.html" : "login.html"));
     mainWindow.setMenu(null);
 }
 
@@ -132,7 +132,7 @@ async function googleLogin() {
 
 function openDashboard() {
     mainWindow
-        .loadFile(path.join(__dirname, "index.html"))
+        .loadFile(path.join(__dirname, "..", "renderer", "index.html"))
         .catch(err => console.error("Failed to load index.html:", err));
 }
 
@@ -167,22 +167,27 @@ ipcMain.on("request-logout", () => {
         .catch(err => console.error("Devstree storage clear failed:", err));
 
     if (mainWindow) {
-        mainWindow.loadFile("login.html");
+        mainWindow.loadFile(path.join(__dirname, "..", "renderer", "login.html"));
     }
 });
 
-// Auto-update is Windows-only: Linux has no built-in updater and macOS
-// (Squirrel.Mac) refuses updates for apps that aren't code-signed, which would
-// leave users stuck waiting for an update. Mac/Linux users update by
-// downloading the new release.
+// Auto-update:
+//   - Windows: Squirrel downloads updates in the background and installs them
+//     when the user clicks "Restart now" (or on the next launch).
+//   - Linux / macOS: Electron's built-in updater doesn't support Linux or
+//     unsigned macOS builds, so we poll GitHub Releases and show the same
+//     in-app banner with a direct download link for the platform package
+//     (.deb on Linux, .zip on macOS).
 //
-// The update downloads in the background while the app keeps working; the
-// dashboard shows a banner (see "update-status" in index.html) instead of
-// replacing the window, so a running shift timer is never interrupted.
+// Either way, the dashboard shows a banner (see "update-status" in index.html)
+// instead of replacing the window, so a running shift timer is never interrupted.
 const GITHUB_REPO = "talhaaa16/timetracker";
+const RELEASE_CHECK_MS = process.platform === "win32" ? 5 * 60 * 1000 : 15 * 60 * 1000;
 
-// status: "idle" | "downloading" | "ready"
-let updateState = { status: "idle", version: null, notes: "", url: null };
+// status: "idle" | "downloading" | "available" | "ready"
+let updateState = { status: "idle", version: null, notes: "", url: null, downloadUrl: null };
+let releaseEtag = null;
+let releaseCheckInFlight = false;
 
 function sendUpdateState() {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -190,38 +195,122 @@ function sendUpdateState() {
     }
 }
 
-// Squirrel.Windows doesn't say which version it found, so read the version
-// and release notes from the latest GitHub release.
-async function loadReleaseInfo() {
+function isNewerVersion(latest, current) {
+    const parse = v => String(v || "").replace(/^v/i, "").split("-")[0].split(".").map(n => parseInt(n, 10) || 0);
+    const a = parse(latest);
+    const b = parse(current);
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i++) {
+        const av = a[i] || 0;
+        const bv = b[i] || 0;
+        if (av !== bv) return av > bv;
+    }
+    return false;
+}
+
+function isSafeUpdateUrl(url) {
     try {
-        const res = await net.fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
-            headers: { Accept: "application/vnd.github+json" }
-        });
-        if (!res.ok) return;
-        const rel = await res.json();
-        const version = String(rel.tag_name || "").replace(/^v/, "");
-        if (!version || version === app.getVersion()) return;
-        updateState.version = version;
-        updateState.notes = String(rel.body || "").slice(0, 4000);
-        updateState.url = rel.html_url || null;
-        sendUpdateState();
-    } catch (err) {
-        console.error("Release info fetch failed:", err);
+        const u = new URL(String(url || ""));
+        return u.protocol === "https:" && (u.hostname === "github.com" || u.hostname === "objects.githubusercontent.com");
+    } catch (_) {
+        return false;
     }
 }
 
-// Dev only: `set TT_FAKE_UPDATE=1 && npm start` walks the banner through
-// downloading -> ready without a real release.
+function pickReleaseAssetUrl(rel) {
+    const assets = Array.isArray(rel && rel.assets) ? rel.assets : [];
+    const fallback = rel && rel.html_url ? rel.html_url : null;
+    if (!assets.length) return fallback;
+
+    const archAliases = {
+        x64: ["amd64", "x64", "x86_64"],
+        arm64: ["arm64", "aarch64"]
+    }[process.arch] || [process.arch];
+    const matchesArch = name => archAliases.some(a => name.includes(a));
+
+    let match = null;
+    if (process.platform === "linux") {
+        match = assets.find(a => /\.deb$/i.test(a.name) && matchesArch(a.name.toLowerCase()))
+            || assets.find(a => /linux.*\.zip$/i.test(a.name) && matchesArch(a.name.toLowerCase()))
+            || assets.find(a => /\.deb$/i.test(a.name));
+    } else if (process.platform === "darwin") {
+        match = assets.find(a => /(darwin|mac).*\.zip$/i.test(a.name) && matchesArch(a.name.toLowerCase()))
+            || assets.find(a => /\.dmg$/i.test(a.name) && matchesArch(a.name.toLowerCase()));
+    }
+
+    const chosen = match && match.browser_download_url;
+    return isSafeUpdateUrl(chosen) ? chosen : fallback;
+}
+
+// Squirrel.Windows doesn't say which version it found, so read the version
+// and release notes from the latest GitHub release. On Linux/macOS this also
+// drives the "update available" banner directly.
+async function loadReleaseInfo({ notifyIfNewer = false } = {}) {
+    if (releaseCheckInFlight) return updateState;
+    releaseCheckInFlight = true;
+    try {
+        const headers = { Accept: "application/vnd.github+json" };
+        if (releaseEtag) headers["If-None-Match"] = releaseEtag;
+
+        const res = await net.fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, { headers });
+        if (res.status === 304) return updateState;
+        if (!res.ok) return updateState;
+
+        const etag = res.headers.get("etag");
+        if (etag) releaseEtag = etag;
+
+        const rel = await res.json();
+        const version = String(rel.tag_name || "").replace(/^v/i, "");
+        if (!version || !isNewerVersion(version, app.getVersion())) return updateState;
+
+        const notes = String(rel.body || "").slice(0, 4000);
+        const url = isSafeUpdateUrl(rel.html_url) ? rel.html_url : null;
+        const downloadUrl = pickReleaseAssetUrl(rel);
+        const changed = updateState.version !== version
+            || updateState.notes !== notes
+            || updateState.url !== url
+            || updateState.downloadUrl !== downloadUrl
+            || (notifyIfNewer && updateState.status !== "available");
+
+        updateState.version = version;
+        updateState.notes = notes;
+        updateState.url = url;
+        updateState.downloadUrl = downloadUrl;
+        if (notifyIfNewer) updateState.status = "available";
+        if (changed) sendUpdateState();
+    } catch (err) {
+        console.error("Release info fetch failed:", err);
+    } finally {
+        releaseCheckInFlight = false;
+    }
+    return updateState;
+}
+
+// Dev only:
+//   set TT_FAKE_UPDATE=1 && npm start         -> Windows downloading -> ready
+//   set TT_FAKE_UPDATE=available && npm start -> Linux/macOS available -> download
 if (!app.isPackaged && process.env.TT_FAKE_UPDATE) {
     app.whenReady().then(() => {
-        setTimeout(() => {
-            updateState = {
-                status: "downloading", version: "9.9.9", url: null,
-                notes: "## What's new\n- Updates download in the background\n- **Restart now** or **Later** from the banner"
-            };
-            sendUpdateState();
-        }, 3000);
-        setTimeout(() => { updateState.status = "ready"; sendUpdateState(); }, 9000);
+        if (process.env.TT_FAKE_UPDATE === "available") {
+            setTimeout(() => {
+                updateState = {
+                    status: "available", version: "9.9.9",
+                    url: `https://github.com/${GITHUB_REPO}/releases/latest`,
+                    downloadUrl: `https://github.com/${GITHUB_REPO}/releases/latest`,
+                    notes: "## What's new\n- Update alerts now work on Linux\n- Click **Download** to get the new package"
+                };
+                sendUpdateState();
+            }, 3000);
+        } else {
+            setTimeout(() => {
+                updateState = {
+                    status: "downloading", version: "9.9.9", url: null, downloadUrl: null,
+                    notes: "## What's new\n- Updates download in the background\n- **Restart now** or **Later** from the banner"
+                };
+                sendUpdateState();
+            }, 3000);
+            setTimeout(() => { updateState.status = "ready"; sendUpdateState(); }, 9000);
+        }
     });
 }
 
@@ -241,7 +330,7 @@ if (app.isPackaged && process.platform === "win32") {
         setTimeout(checkForUpdates, 10000);
     });
 
-    setInterval(checkForUpdates, 5 * 60 * 1000);
+    setInterval(checkForUpdates, RELEASE_CHECK_MS);
 
     autoUpdater.on("update-available", () => {
         updateState.status = "downloading";
@@ -261,10 +350,16 @@ if (app.isPackaged && process.platform === "win32") {
         console.error("AutoUpdater error:", err);
         // A failed download goes back to idle so the next check retries it.
         if (updateState.status === "downloading") {
-            updateState = { status: "idle", version: null, notes: "", url: null };
+            updateState = { status: "idle", version: null, notes: "", url: null, downloadUrl: null };
             sendUpdateState();
         }
     });
+} else if (app.isPackaged) {
+    const checkRelease = () => loadReleaseInfo({ notifyIfNewer: true });
+    app.on("ready", () => {
+        setTimeout(checkRelease, 10000);
+    });
+    setInterval(checkRelease, RELEASE_CHECK_MS);
 }
 
 app.whenReady().then(() => {
@@ -340,6 +435,21 @@ app.whenReady().then(() => {
     });
 
     ipcMain.handle("get-update-status", () => updateState);
+
+    ipcMain.handle("check-for-updates", async () => {
+        if (process.platform === "win32") {
+            if (app.isPackaged && updateState.status === "idle") autoUpdater.checkForUpdates();
+            return updateState;
+        }
+        return loadReleaseInfo({ notifyIfNewer: true });
+    });
+
+    ipcMain.handle("open-update-download", async () => {
+        const target = [updateState.downloadUrl, updateState.url].find(isSafeUpdateUrl)
+            || `https://github.com/${GITHUB_REPO}/releases/latest`;
+        await shell.openExternal(target);
+        return true;
+    });
 
     ipcMain.on("restart-app", () => {
         if (process.platform === "win32" && updateState.status === "ready") {
@@ -548,7 +658,7 @@ function devstreeFetchAttendance(date, target) {
 function normalizeDevstreeEmployees(data) {
     const raw = Array.isArray(data) ? data
         : (data && Array.isArray(data.data) ? data.data
-        : (data && Array.isArray(data.rows) ? data.rows : []));
+            : (data && Array.isArray(data.rows) ? data.rows : []));
     return raw.map(e => {
         const emp = e.employee || {};
         const id = emp.id ?? e.employeeId ?? e.id ?? null;
