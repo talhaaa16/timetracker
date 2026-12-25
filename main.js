@@ -42,10 +42,13 @@ let currentUser = null;
 
 function createWindow() {
     mainWindow = new BrowserWindow({
-        width: 500,
-        height: 750,
+        width: 1180,
+        height: 880,
+        minWidth: 400,
+        minHeight: 520,
+        backgroundColor: "#000000", // no white flash before the page paints
         resizable: true,
-        icon: path.join(__dirname, "icon.ico"),
+        icon: path.join(__dirname, process.platform === "win32" ? "icon.ico" : "icon.png"),
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
             nodeIntegration: false,

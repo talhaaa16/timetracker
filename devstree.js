@@ -13,7 +13,7 @@ const DS_REFRESH_MS = 60 * 1000; // same cadence as the Devstree web dashboard
 const DS_EVENT_META = {
     IN: { label: 'Punch In', icon: 'fa-right-to-bracket', cls: 'in' },
     OUT: { label: 'Punch Out', icon: 'fa-right-from-bracket', cls: 'out' },
-    BREAK_START: { label: 'Break Start', icon: 'fa-mug-hot', cls: 'out' },
+    BREAK_START: { label: 'Break Start', icon: 'fa-mug-hot', cls: 'pause' },
     BREAK_END: { label: 'Break End', icon: 'fa-play', cls: 'in' }
 };
 const DS_SOURCE_LABEL = {
@@ -142,7 +142,13 @@ async function dsLogin() {
 }
 
 async function dsLogout() {
-    if (!confirm('Sign out of Devstree Attendance?')) return;
+    const ok = await ttConfirm({
+        title: 'Sign out of Devstree?',
+        message: 'Your punch times stop updating here until you sign in again.',
+        okText: 'Sign out',
+        icon: 'logout'
+    });
+    if (!ok) return;
     clearTimeout(dsState.timer);
     clearInterval(dsDashTimer);
     await dsApi.invoke('devstree-logout');
@@ -225,13 +231,81 @@ function dsRender(data) {
         dsRenderShell();
     }
 
+    dsLive = row ? { row, isToday, server: dsPunchTotals(row, Date.now()) } : null;
     dsRenderStats(row, isToday);
     dsRenderTimeline(row);
+    dsTick();
 }
+
+// ---------- live seconds ----------
+// Devstree reports whole minutes. The punches carry exact times, so totals are
+// recomputed from them to show seconds, but only while they agree with the
+// server's own numbers (it may apply rules of its own, e.g. auto punch-out).
+let dsLive = null; // { row, isToday, server: totals at the time of the last fetch }
+
+function dsPunchTotals(row, now) {
+    const punches = (Array.isArray(row.punches) ? row.punches : [])
+        .map(p => ({ away: DS_AWAY_EVENTS.has(p.eventType), at: new Date(p.eventTime).getTime() }))
+        .filter(p => !isNaN(p.at)).sort((a, b) => a.at - b.at);
+    const t = { start: null, end: null, worked: 0, breaks: [], breakMs: 0, inSince: null, outSince: null };
+    for (const p of punches) {
+        if (p.away) {
+            if (t.inSince != null) { t.worked += p.at - t.inSince; t.inSince = null; t.outSince = p.at; }
+        } else if (t.inSince == null) {
+            if (t.start == null) t.start = p.at;
+            if (t.outSince != null) { t.breaks.push([t.outSince, p.at]); t.breakMs += p.at - t.outSince; t.outSince = null; }
+            t.inSince = p.at;
+        }
+        t.end = p.at;
+    }
+    if (t.inSince != null) { t.worked += Math.max(0, now - t.inSince); t.end = now; }
+    return t;
+}
+
+const dsAgrees = (ms, minutes) => minutes != null && Math.abs(ms / 60000 - minutes) <= 2;
+
+function dsTick() {
+    if (!dsLive || !dsIsVisible()) return;
+    const { row, isToday, server } = dsLive;
+    // A past day with a missing OUT has no meaningful running total.
+    const usable = server.start != null && (isToday || server.inSince == null) && dsAgrees(server.worked, row.workedMinutes);
+    const card = document.getElementById('ds-track-card');
+    card.style.display = usable ? 'block' : 'none';
+
+    const open = document.querySelector('#ds-timeline [data-ds="open"]');
+    if (open) open.textContent = `Working · ${uiDuration(Date.now() - open.dataset.since, true)} so far`;
+    if (!usable) return;
+
+    const set = (id, text) => {
+        const el = document.querySelector(`#ds-stats [data-ds="${id}"]`);
+        if (el && el.textContent !== text) el.textContent = text;
+    };
+    const now = Date.now();
+    const t = dsPunchTotals(row, now);
+    const required = (row.requiredMinutes || 0) * 60000;
+    set('worked', uiDuration(t.worked, true));
+    if (dsAgrees(server.breakMs, row.breakMinutes)) set('break', uiDuration(t.breakMs, true));
+    const left = required - t.worked;
+    if (required && dsAgrees(Math.max(0, required - server.worked), row.remainingMinutes)) {
+        set('remaining', left > 0 ? uiDuration(left, true) : 'Done ✓');
+    }
+    const target = t.start + required + t.breakMs;
+    if (row.expectedOutAt && dsAgrees(target, new Date(row.expectedOutAt).getTime() / 60000)) set('expected', uiClock(target, true));
+
+    const until = isToday ? now : t.end;
+    const breaks = isToday && t.outSince != null && left > 0 ? [...t.breaks, [t.outSince, now]] : t.breaks;
+    const segs = uiSegments(t.start, t.outSince != null && !(isToday && left > 0) ? t.end : until, required ? t.start + required + breaks.reduce((s, [a, b]) => s + b - a, 0) : Infinity, breaks);
+    if (!segs.length) { card.style.display = 'none'; return; }
+    const running = isToday && (t.inSince != null || left > 0);
+    if (running) segs[segs.length - 1].live = true;
+    if (isToday && required && left > 0) segs.push({ type: 'left', from: now, to: now + left });
+    uiRenderTrack(document.getElementById('ds-track'), segs);
+}
+setInterval(dsTick, 1000);
 
 function dsRenderStats(row, isToday) {
     const el = document.getElementById('ds-stats');
-    if (!row) { el.innerHTML = ''; return; }
+    if (!row) { el.innerHTML = ''; document.getElementById('ds-track-card').style.display = 'none'; return; }
     const st = DS_STATE_META[row.state] || { label: row.state || '--', cls: 'none' };
     const badges = [];
     if (row.lateMinutes > 0) badges.push(`<span class="ds-badge warn">Late ${dsMins(row.lateMinutes)}</span>`);
@@ -240,6 +314,7 @@ function dsRenderStats(row, isToday) {
     if (row.isFaceEnrolled === false) badges.push('<span class="ds-badge">Face not enrolled</span>');
 
     const remaining = row.state === 'not_punched' ? '--' : (row.remainingMinutes === 0 ? 'Done ✓' : dsMins(row.remainingMinutes));
+    const live = (id, value) => `<span data-ds="${id}">${value}</span>`;
     const tile = (label, value, extra = '') => `<div class="ds-tile ${extra}"><div class="ds-tile-label">${label}</div><div class="ds-tile-value">${value}</div></div>`;
 
     el.innerHTML = `
@@ -248,12 +323,12 @@ function dsRenderStats(row, isToday) {
             ${badges.join('')}
         </div>
         <div class="ds-tiles">
-            ${tile('First In', dsTime(row.firstIn, false))}
-            ${tile('Last Out', dsTime(row.lastOut, false))}
-            ${tile('Worked', dsMins(row.workedMinutes) + (row.requiredMinutes ? `<small> / ${dsMins(row.requiredMinutes)}</small>` : ''), 'accent')}
-            ${tile('Break', dsMins(row.breakMinutes))}
-            ${tile('Remaining', remaining)}
-            ${tile(isToday ? 'Expected Out' : 'Shift End', dsTime(row.expectedOutAt, false))}
+            ${tile('First In', dsTime(row.firstIn))}
+            ${tile('Last Out', dsTime(row.lastOut))}
+            ${tile('Worked', live('worked', dsMins(row.workedMinutes)) + (row.requiredMinutes ? `<small> / ${dsMins(row.requiredMinutes)}</small>` : ''), 'accent')}
+            ${tile('Break', live('break', dsMins(row.breakMinutes)))}
+            ${tile('Remaining', live('remaining', remaining))}
+            ${tile(isToday ? 'Expected Out' : 'Shift End', live('expected', dsTime(row.expectedOutAt, false)))}
         </div>`;
 }
 
@@ -287,10 +362,10 @@ function dsRenderTimeline(row) {
             // A gap after IN/BREAK_END is work; after OUT/BREAK_START it's time away.
             const working = p.eventType === 'IN' || p.eventType === 'BREAK_END';
             if (gap != null) {
-                items.push(`<div class="ds-gap ${working ? 'work' : 'away'}"><span>${working ? 'Working' : 'Away'} · ${dsMins(gap)}</span></div>`);
+                items.push(`<div class="ds-gap ${working ? 'work' : 'away'}"><span>${working ? 'Working' : 'Away'} · ${uiDuration(gap * 60000, true)}</span></div>`);
             }
         } else if (!dsState.date && (p.eventType === 'IN' || p.eventType === 'BREAK_END')) {
-            items.push(`<div class="ds-gap work live"><span>Working · ${dsMins(dsGapMins(p.eventTime, new Date()))} so far</span></div>`);
+            items.push(`<div class="ds-gap work live"><span data-ds="open" data-since="${new Date(p.eventTime).getTime()}"></span></div>`);
         }
     });
     el.innerHTML = `<div class="ds-timeline">${items.join('')}</div>`;
@@ -374,9 +449,11 @@ async function dsSyncDashboard({ manual = false } = {}) {
         const row = dsPickSelfRow(res.data);
         const today = new Date().toDateString();
         const punches = (row && Array.isArray(row.punches) ? row.punches : [])
-            .map(p => ({ type: p.eventType, at: new Date(p.eventTime) }))
+            .map(p => ({ type: p.eventType, at: new Date(p.eventTime), source: [DS_SOURCE_LABEL[p.source] || p.source, p.deviceName].filter(Boolean).join(' · ') }))
             .filter(p => !isNaN(p.at) && p.at.toDateString() === today)
             .sort((a, b) => a.at - b.at);
+
+        uiSetPunches(punches);
 
         const firstInPunch = punches.find(p => p.type === 'IN');
         const firstIn = row && row.firstIn ? new Date(row.firstIn) : (firstInPunch ? firstInPunch.at : null);
@@ -427,12 +504,14 @@ async function dsSyncDashboard({ manual = false } = {}) {
         // 3. Breaks = time between an OUT/BREAK_START and the next IN/BREAK_END.
         let completedBreakMs = 0;
         let awayStart = null;
+        const breaks = []; // drawn on the dashboard timeline
         for (const p of punches) {
             if (p.at < firstIn) continue;
             if (DS_AWAY_EVENTS.has(p.type)) {
                 if (!awayStart) awayStart = p.at;
             } else if (awayStart) {
                 completedBreakMs += p.at - awayStart;
+                breaks.push([awayStart.getTime(), p.at.getTime()]);
                 awayStart = null;
             }
         }
@@ -447,6 +526,7 @@ async function dsSyncDashboard({ manual = false } = {}) {
                 showToast(`Back to work: ${dsFmtClock(last.at)}`);
             }
         }
+        state.breaks = breaks;
         state.totalBreakTaken = completedBreakMs; // the open break is added live by getSessionMetrics
         state.breakActive = onBreak;
         state.lastBreakStartTime = onBreak ? awayStart : null;

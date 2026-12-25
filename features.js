@@ -1,6 +1,6 @@
 // =============================================================================
 // Timetracker feature pack
-//   Tasks · Focus timer · Insights · Smart reminders · Idle detection
+//   Tasks · Insights · Smart reminders · Idle detection
 //   Command palette & shortcuts · Always-on-top · Custom shift
 //   Break budget · Export / backup
 //
@@ -57,11 +57,11 @@ const TT_DEFAULT_PREFS = {
     idleMins: 10,
     breakBudgetMins: 60,
     alwaysOnTop: false,
-    focusMins: 25,
-    shortBreakMins: 5,
-    longBreakFocusMins: 15,
     lastCustomShift: '9:00',
-    timeFormat: '12h'
+    timeFormat: '12h',
+    sidebarCollapsed: false,
+    trackStyle: 'outline',
+    ...LOOK_DEFAULTS
 };
 let ttPrefs = { ...TT_DEFAULT_PREFS, ...ttLoadJson(TT_PREF_KEY, {}) };
 
@@ -81,6 +81,7 @@ function setPref(key, value) {
     ttPrefs[key] = value;
     ttSavePrefs();
     if (key === 'breakBudgetMins' && typeof updateDashboard === 'function') updateDashboard();
+    if (typeof uiOnPrefChanged === 'function') uiOnPrefChanged(key);
     if (key === 'timeFormat') ttRerenderTimes();
 }
 
@@ -102,6 +103,7 @@ function ttSyncPrefInputs() {
     Object.keys(ttPrefs).forEach(key => {
         const el = document.getElementById('pref-' + key);
         if (!el) return;
+        if (el.type === 'color') return; // set by uiApplyAppearance
         if (el.type === 'checkbox') el.checked = !!ttPrefs[key];
         else el.value = ttPrefs[key];
     });
@@ -147,25 +149,47 @@ function ttCleanupFiredKeys() {
 // ---------------------------------------------------------------------------
 // Confirm dialog (themed replacement for window.confirm)
 // ---------------------------------------------------------------------------
-function ttConfirm({ title, message, okText = 'OK', cancelText = 'Cancel' }) {
+// Resolves to true or false. Escape or a click outside means "no", except for a
+// `sticky` box, where both answers do something and the user has to pick one.
+let ttConfirmClose = null;
+function ttConfirm({ title, message, okText = 'OK', cancelText = 'Cancel', icon = 'circle-info', danger = false, sticky = false }) {
+    if (ttConfirmClose) ttConfirmClose(false);
     return new Promise(resolve => {
         const overlay = document.getElementById('tt-confirm');
         const ok = document.getElementById('tt-confirm-ok');
         const cancel = document.getElementById('tt-confirm-cancel');
+        const lastFocus = document.activeElement;
         document.getElementById('tt-confirm-title').textContent = title;
         document.getElementById('tt-confirm-msg').textContent = message;
+        document.getElementById('tt-confirm-icon').className = `fa-solid fa-${icon}`;
         ok.textContent = okText;
+        ok.className = danger ? 'btn btn-danger' : 'btn';
         cancel.textContent = cancelText;
+        overlay.classList.toggle('danger', danger);
         overlay.classList.add('active');
 
         const done = (value) => {
             overlay.classList.remove('active');
-            ok.onclick = null;
-            cancel.onclick = null;
+            document.removeEventListener('keydown', onKey, true);
+            ok.onclick = cancel.onclick = overlay.onclick = ttConfirmClose = null;
+            if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
             resolve(value);
         };
+        const onKey = (e) => {
+            if (e.key === 'Escape' && !sticky) {
+                e.stopPropagation();
+                done(false);
+            } else if (e.key === 'Tab') {
+                e.preventDefault();
+                (document.activeElement === ok ? cancel : ok).focus();
+            }
+        };
+        ttConfirmClose = done;
         ok.onclick = () => done(true);
         cancel.onclick = () => done(false);
+        overlay.onclick = (e) => { if (e.target === overlay && !sticky) done(false); };
+        document.addEventListener('keydown', onKey, true);
+        (danger ? cancel : ok).focus();
     });
 }
 
@@ -191,7 +215,6 @@ function onDayEnded() {
 
 function onViewChanged(view) {
     if (view === 'tasks') renderTasks();
-    if (view === 'focus') renderFocus();
     if (view === 'insights') renderInsights();
     if (view === 'settings') ttSyncPrefInputs();
     if (view === 'devstree' && typeof dsOnShow === 'function') dsOnShow();
@@ -211,8 +234,9 @@ function ttRenderBreakBudget(m) {
     fill.classList.toggle('over', over);
     text.classList.toggle('over', over);
     text.textContent = over
-        ? `${formatDurationShort(m.totalBreaks - budgetMs)} over ${budgetMins}m budget`
-        : `${Math.floor((budgetMs - m.totalBreaks) / 60000)}m left of ${budgetMins}m budget`;
+        ? `${formatDurationShort(m.totalBreaks - budgetMs)} over`
+        : `${Math.floor((budgetMs - m.totalBreaks) / 60000)}m left`;
+    document.getElementById('break-budget-total').textContent = `${budgetMins}m allowed`;
 }
 
 // ---------------------------------------------------------------------------
@@ -270,6 +294,7 @@ async function ttCheckIdle() {
             ttNotify('Are you still there?', `No activity for ${Math.round(idleSec / 60)} min.`);
         } else if (ttIdle && idleSec < Math.min(60, threshold / 2)) {
             const awayMs = (Date.now() - idleSec * 1000) - ttIdle.since;
+            const awaySince = ttIdle.since;
             ttIdle = null;
             if (state.breakActive || state.isEnded || awayMs < 60000) return;
 
@@ -281,10 +306,13 @@ async function ttCheckIdle() {
                 title: 'Welcome back',
                 message: `You were away for about ${formatDurationShort(awayMs)}. Count it as break time?`,
                 okText: 'Add as break',
-                cancelText: 'Keep as work'
+                cancelText: 'Keep as work',
+                icon: 'mug-hot',
+                sticky: true
             });
             if (ok && state.isActive && !state.isEnded) {
                 state.totalBreakTaken = (state.totalBreakTaken || 0) + awayMs;
+                uiAddBreak(awaySince, awaySince + awayMs);
                 saveState();
                 updateDashboard();
                 logEvent('IDLE_BREAK', `Added ${Math.round(awayMs / 60000)}m idle time as break`);
@@ -302,11 +330,6 @@ async function ttCheckIdle() {
 // Feature: Always on top
 // ---------------------------------------------------------------------------
 function ttRenderPin() {
-    const btn = document.getElementById('pin-btn');
-    if (btn) {
-        btn.classList.toggle('pinned', !!ttPrefs.alwaysOnTop);
-        btn.title = ttPrefs.alwaysOnTop ? 'Unpin window' : 'Keep window on top';
-    }
     const cb = document.getElementById('pref-alwaysOnTop');
     if (cb) cb.checked = !!ttPrefs.alwaysOnTop;
 }
@@ -452,7 +475,7 @@ async function deleteTask(id) {
     const task = ttFindTask(id);
     if (!task) return;
     if (ttTaskElapsed(task) > 60000) {
-        const ok = await ttConfirm({ title: 'Delete task?', message: `"${task.title}" has ${formatDurationShort(ttTaskElapsed(task))} tracked.`, okText: 'Delete' });
+        const ok = await ttConfirm({ title: 'Delete task?', message: `"${task.title}" has ${formatDurationShort(ttTaskElapsed(task))} tracked.`, okText: 'Delete', icon: 'trash', danger: true });
         if (!ok) return;
     }
     ttTasks = ttTasks.filter(t => t.id !== id);
@@ -567,150 +590,6 @@ function getTaskSummaryLines() {
 }
 
 // ---------------------------------------------------------------------------
-// Feature: Focus timer (Pomodoro)
-// ---------------------------------------------------------------------------
-const TT_FOCUS_KEY = 'tt-focus-v1';
-const TT_RING_CIRC = 2 * Math.PI * 88;
-
-function ttFocusDuration(mode) {
-    const mins = mode === 'focus' ? ttPrefs.focusMins : mode === 'short' ? ttPrefs.shortBreakMins : ttPrefs.longBreakFocusMins;
-    return mins * 60000;
-}
-
-let ttFocus = ttLoadJson(TT_FOCUS_KEY, null);
-if (!ttFocus || ttFocus.date !== toLocalDateKey(new Date())) {
-    ttFocus = { mode: 'focus', running: false, endsAt: null, remainingMs: ttFocusDuration('focus'), plannedMs: ttFocusDuration('focus'), completed: 0, date: toLocalDateKey(new Date()) };
-}
-
-function ttSaveFocus() {
-    ttSaveJson(TT_FOCUS_KEY, ttFocus);
-}
-
-function ttFocusRemaining() {
-    return ttFocus.running ? Math.max(0, ttFocus.endsAt - Date.now()) : ttFocus.remainingMs;
-}
-
-function setFocusMode(mode) {
-    ttFocus.mode = mode;
-    ttFocus.running = false;
-    ttFocus.endsAt = null;
-    ttFocus.remainingMs = ttFocusDuration(mode);
-    ttFocus.plannedMs = ttFocus.remainingMs;
-    ttSaveFocus();
-    renderFocus();
-}
-
-function toggleFocus() {
-    if (ttFocus.running) {
-        ttFocus.remainingMs = ttFocusRemaining();
-        ttFocus.running = false;
-        ttFocus.endsAt = null;
-    } else {
-        if (ttFocus.remainingMs <= 0) ttFocus.remainingMs = ttFocusDuration(ttFocus.mode);
-        if (!ttFocus.plannedMs) ttFocus.plannedMs = ttFocus.remainingMs;
-        ttFocus.endsAt = Date.now() + ttFocus.remainingMs;
-        ttFocus.running = true;
-    }
-    ttSaveFocus();
-    renderFocus();
-}
-
-function resetFocus() {
-    setFocusMode(ttFocus.mode);
-}
-
-function skipFocus() {
-    ttFocusAdvance(false);
-}
-
-function ttFocusAdvance(completedFocus) {
-    let next = 'focus';
-    if (ttFocus.mode === 'focus') {
-        next = completedFocus && ttFocus.completed > 0 && ttFocus.completed % 4 === 0 ? 'long' : 'short';
-    }
-    setFocusMode(next);
-}
-
-function ttFocusComplete() {
-    const wasFocus = ttFocus.mode === 'focus';
-    if (wasFocus) {
-        ttFocus.completed += 1;
-        const mins = Math.round((ttFocus.plannedMs || ttFocusDuration('focus')) / 60000);
-        const running = ttTasks.find(t => t.runningSince);
-        logEvent('FOCUS_DONE', `${mins}m focus${running ? ' · ' + running.title : ''}`);
-        ttNotify('Focus session complete', 'Nice work — time for a short break.');
-    } else {
-        ttNotify('Break over', 'Ready for another focus session?');
-    }
-    ttFocusAdvance(wasFocus);
-}
-
-function updateFocusDurations() {
-    ['focusMins', 'shortBreakMins', 'longBreakFocusMins'].forEach(key => {
-        const el = document.getElementById('pref-' + key);
-        const v = Number(el && el.value);
-        if (isFinite(v) && v > 0) ttPrefs[key] = Math.min(180, Math.round(v));
-        else if (el) el.value = ttPrefs[key];
-    });
-    ttSavePrefs();
-    if (!ttFocus.running) setFocusMode(ttFocus.mode);
-}
-
-function renderFocus() {
-    const timeEl = document.getElementById('focus-time');
-    if (!timeEl) return;
-
-    // Roll the daily counter over at midnight.
-    const today = toLocalDateKey(new Date());
-    if (ttFocus.date !== today) {
-        ttFocus.date = today;
-        ttFocus.completed = 0;
-        ttSaveFocus();
-    }
-
-    const remaining = ttFocusRemaining();
-    const total = ttFocus.plannedMs || ttFocusDuration(ttFocus.mode);
-    const totalSec = Math.ceil(remaining / 1000);
-    const mm = Math.floor(totalSec / 60);
-    const ss = totalSec % 60;
-    timeEl.textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-
-    const ring = document.getElementById('focus-ring-progress');
-    ring.style.strokeDasharray = TT_RING_CIRC;
-    ring.style.strokeDashoffset = TT_RING_CIRC * (1 - Math.max(0, Math.min(1, remaining / total)));
-    ring.classList.toggle('break', ttFocus.mode !== 'focus');
-
-    const labels = { focus: 'Focus', short: 'Short Break', long: 'Long Break' };
-    document.getElementById('focus-mode-label').textContent = labels[ttFocus.mode] + (ttFocus.running ? '' : ' · paused');
-    document.querySelectorAll('#focus-modes .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === ttFocus.mode));
-
-    const btn = document.getElementById('focus-start-btn');
-    const started = remaining < total;
-    btn.innerHTML = ttFocus.running
-        ? '<i class="fa-solid fa-pause"></i> Pause'
-        : `<i class="fa-solid fa-play"></i> ${started ? 'Resume' : 'Start'}`;
-
-    document.getElementById('focus-count').textContent = ttFocus.completed;
-    const dotsCount = Math.max(4, Math.ceil(ttFocus.completed / 4) * 4);
-    document.getElementById('focus-dots').innerHTML = Array.from({ length: dotsCount }, (_, i) =>
-        `<span class="${i < ttFocus.completed ? 'on' : ''}"></span>`).join('');
-
-    const running = ttTasks.find(t => t.runningSince);
-    document.getElementById('focus-task-label').innerHTML = running
-        ? `<i class="fa-solid fa-circle-play" style="color: var(--success-color);"></i> ${ttEsc(running.title)}`
-        : '';
-}
-
-function ttTickFocus() {
-    if (ttFocus.running && Date.now() >= ttFocus.endsAt) {
-        ttFocusComplete();
-        return;
-    }
-    const view = document.getElementById('view-focus');
-    if (view && view.classList.contains('active-view')) renderFocus();
-}
-
-// ---------------------------------------------------------------------------
 // Feature: Insights (per-day history, stored in SQLite per user)
 // ---------------------------------------------------------------------------
 async function ttRecordDaySummary() {
@@ -821,7 +700,7 @@ async function renderInsights() {
         const label = d.date.toLocaleDateString([], { weekday: 'short' }).slice(0, 3);
         return `<div class="bar-col" title="${d.date.toDateString()}: ${d.entry ? formatDurationShort(worked) : 'no data'}">
             <div class="bar-val">${d.entry ? hours(worked) : ''}</div>
-            <div class="bar ${met ? 'met' : ''} ${d.key === todayKey ? 'today' : ''}" style="height:${h}px; ${d.entry ? '' : 'opacity:0.25;'}"></div>
+            <div class="bar ${met ? 'met' : ''} ${d.key === todayKey ? 'today' : ''}" style="height:${h}px; ${d.entry ? '' : 'opacity:0.5;'}"></div>
             <div class="bar-label">${label}</div>
         </div>`;
     }).join('') + `<div class="bar-target" style="bottom:${LABEL_H + (targetMs / maxMs) * BAR_AREA}px"></div>`;
@@ -837,7 +716,7 @@ async function renderInsights() {
         entries.slice(0, 14).map(e => {
             const d = new Date(e.date + 'T00:00:00');
             return `<div class="ins-row">
-                <span style="color:#fff;">${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}${e.live ? ' <span style="color:var(--success-color); font-size:9px;">LIVE</span>' : ''}</span>
+                <span style="color:#fff;">${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}${e.live ? ' <span style="color:var(--success-color); font-size:12px;">Live</span>' : ''}</span>
                 <span>${t(e.punchIn)}</span>
                 <span>${formatDurationShort(e.workedMs || 0)}</span>
                 <span>${formatDurationShort(e.breakMs || 0)}</span>
@@ -940,7 +819,8 @@ async function importBackup(input) {
         const ok = await ttConfirm({
             title: 'Restore backup?',
             message: `From ${data.exportedAt ? new Date(data.exportedAt).toLocaleString() : 'unknown date'}. This replaces your notes, tasks and preferences, and merges day history. Your current session is not changed.`,
-            okText: 'Restore'
+            okText: 'Restore',
+            icon: 'upload'
         });
         if (!ok) return;
 
@@ -958,6 +838,7 @@ async function importBackup(input) {
             ttPrefs = { ...TT_DEFAULT_PREFS, ...data.prefs };
             ttSavePrefs();
             ttSyncPrefInputs();
+            uiApplyAppearance();
             toggleAlwaysOnTop(!!ttPrefs.alwaysOnTop, true);
         }
         if (Array.isArray(data.history)) {
@@ -977,7 +858,7 @@ async function importBackup(input) {
 // ---------------------------------------------------------------------------
 // Feature: Command palette + keyboard shortcuts
 // ---------------------------------------------------------------------------
-const TT_VIEW_ORDER = ['dashboard', 'scratchpad', 'logs', 'tasks', 'focus', 'insights', 'mewurk', 'devstree', 'settings'];
+const TT_VIEW_ORDER = ['dashboard', 'logs', 'insights', 'mewurk', 'devstree', 'settings'];
 
 function ttQuickBreak() {
     if (!state.isActive || state.isEnded) {
@@ -1004,20 +885,14 @@ function ttRequireSession(fn) {
 
 const TT_COMMANDS = [
     { label: 'Go to Dashboard', icon: 'fa-stopwatch', hint: 'Ctrl+1', run: () => switchView('dashboard') },
-    { label: 'Go to Dev Scratchpad', icon: 'fa-code', hint: 'Ctrl+2', run: () => switchView('scratchpad') },
-    { label: 'Go to Event Logs', icon: 'fa-list-ul', hint: 'Ctrl+3', run: () => switchView('logs') },
-    { label: 'Go to Tasks', icon: 'fa-list-check', hint: 'Ctrl+4', run: () => switchView('tasks') },
-    { label: 'Go to Focus Timer', icon: 'fa-hourglass-half', hint: 'Ctrl+5', run: () => switchView('focus') },
-    { label: 'Go to Insights', icon: 'fa-chart-column', hint: 'Ctrl+6', run: () => switchView('insights') },
-    { label: 'Go to Mewurk HRMS', icon: 'fa-building', hint: 'Ctrl+7', run: () => switchView('mewurk') },
-    { label: 'Go to Devstree Attendance', icon: 'fa-fingerprint', hint: 'Ctrl+8', run: () => switchView('devstree') },
-    { label: 'Go to Settings', icon: 'fa-cog', hint: 'Ctrl+9', run: () => switchView('settings') },
+    { label: 'Go to Activity', icon: 'fa-list-ul', hint: 'Ctrl+2', run: () => switchView('logs') },
+    { label: 'Go to Insights', icon: 'fa-chart-column', hint: 'Ctrl+3', run: () => switchView('insights') },
+    { label: 'Go to Mewurk HRMS', icon: 'fa-building', hint: 'Ctrl+4', run: () => switchView('mewurk') },
+    { label: 'Go to Devstree Attendance', icon: 'fa-fingerprint', hint: 'Ctrl+5', run: () => switchView('devstree') },
+    { label: 'Go to Settings', icon: 'fa-cog', hint: 'Ctrl+6', run: () => switchView('settings') },
     { label: 'Take / end break', icon: 'fa-mug-hot', hint: 'Ctrl+B', run: ttQuickBreak },
     { label: 'Sync punch-in & breaks (Devstree / Mewurk)', icon: 'fa-rotate', hint: 'Ctrl+Shift+S', run: () => syncPunchInFromMewurk() },
     { label: 'Edit punch-in time', icon: 'fa-pencil', run: () => editPunchInTime() },
-    { label: 'New task', icon: 'fa-plus', hint: 'Ctrl+N', run: ttFocusTaskInput },
-    { label: 'Pause running task', icon: 'fa-pause', run: pauseRunningTask },
-    { label: 'Start / pause focus timer', icon: 'fa-hourglass-half', hint: 'Ctrl+Shift+F', run: toggleFocus },
     { label: 'Log standup meeting', icon: 'fa-users', run: () => addQuickLog('Meeting', 'Scrum / Standup') },
     { label: 'Log client call', icon: 'fa-phone', run: () => addQuickLog('Meeting', 'Client Call') },
     { label: 'Copy standup summary', icon: 'fa-copy', run: ttRequireSession(generateStandup) },
@@ -1138,19 +1013,12 @@ document.addEventListener('keydown', (e) => {
 
     const typing = e.target && e.target.matches && e.target.matches('input, textarea, [contenteditable="true"]');
 
-    if (!e.shiftKey && /^[1-9]$/.test(e.key)) {
+    if (!e.shiftKey && /^[1-6]$/.test(e.key)) {
         e.preventDefault();
         switchView(TT_VIEW_ORDER[Number(e.key) - 1]);
     } else if (!e.shiftKey && key === 'b' && !typing) {
         e.preventDefault();
         ttQuickBreak();
-    } else if (!e.shiftKey && key === 'n') {
-        e.preventDefault();
-        ttFocusTaskInput();
-    } else if (e.shiftKey && key === 'f') {
-        e.preventDefault();
-        toggleFocus();
-        showToast(ttFocus.running ? 'Focus timer started' : 'Focus timer paused');
     } else if (e.shiftKey && key === 's') {
         e.preventDefault();
         syncPunchInFromMewurk();
@@ -1166,13 +1034,11 @@ document.addEventListener('keydown', (e) => {
     ttRenderPin();
     ttInitPalette();
     ttLoadTasks();
-    renderFocus();
 
     if (ttPrefs.alwaysOnTop) toggleAlwaysOnTop(true, true);
 
     setInterval(() => {
         ttTickTasks();
-        ttTickFocus();
     }, 1000);
     setInterval(ttCheckIdle, 15000);
 
