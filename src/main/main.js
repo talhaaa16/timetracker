@@ -4,7 +4,7 @@ if (require("electron-squirrel-startup")) {
     process.exit(0);
 }
 
-const { app, BrowserWindow, ipcMain, autoUpdater, powerMonitor, session, net, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, autoUpdater, powerMonitor, session, net, shell, nativeImage } = require("electron");
 
 // Disable Hardware Acceleration to prevent GPU crashes on startup
 app.disableHardwareAcceleration();
@@ -41,6 +41,9 @@ let db;
 let currentUser = null;
 
 function createWindow() {
+    const iconPath = path.join(__dirname, "..", "..", "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
+    const appIcon = nativeImage.createFromPath(iconPath);
+
     mainWindow = new BrowserWindow({
         width: 1180,
         height: 880,
@@ -48,7 +51,7 @@ function createWindow() {
         minHeight: 520,
         backgroundColor: "#000000", // no white flash before the page paints
         resizable: true,
-        icon: path.join(__dirname, "..", "..", "assets", process.platform === "win32" ? "icon.ico" : "icon.png"),
+        ...(appIcon.isEmpty() ? {} : { icon: appIcon }),
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
             nodeIntegration: false,
@@ -61,6 +64,9 @@ function createWindow() {
     // remembered account; only show the login screen after an explicit logout.
     mainWindow.loadFile(path.join(__dirname, "..", "renderer", restoreSavedLogin() ? "index.html" : "login.html"));
     mainWindow.setMenu(null);
+
+    // Check right away when the user switches back to the app (throttled).
+    mainWindow.on("focus", () => triggerUpdateCheck(false));
 }
 
 // The signed-in Timetracker account is remembered in the local session table
@@ -182,12 +188,27 @@ ipcMain.on("request-logout", () => {
 // Either way, the dashboard shows a banner (see "update-status" in index.html)
 // instead of replacing the window, so a running shift timer is never interrupted.
 const GITHUB_REPO = "talhaaa16/timetracker";
-const RELEASE_CHECK_MS = process.platform === "win32" ? 5 * 60 * 1000 : 15 * 60 * 1000;
+const STARTUP_CHECK_MS = 2 * 1000;          // check 2s after launch
+const RELEASE_CHECK_MS = 60 * 1000;         // background poll every 60s (ETag-cached on Linux/macOS)
+const FOCUS_CHECK_COOLDOWN_MS = 15 * 1000;  // throttle window-focus checks to once per 15s
 
 // status: "idle" | "downloading" | "available" | "ready"
 let updateState = { status: "idle", version: null, notes: "", url: null, downloadUrl: null };
 let releaseEtag = null;
 let releaseCheckInFlight = false;
+let lastUpdateCheckAt = 0;
+
+function triggerUpdateCheck(force = false) {
+    if (!app.isPackaged || updateState.status !== "idle") return;
+    const now = Date.now();
+    if (!force && now - lastUpdateCheckAt < FOCUS_CHECK_COOLDOWN_MS) return;
+    lastUpdateCheckAt = now;
+    if (process.platform === "win32") {
+        try { autoUpdater.checkForUpdates(); } catch (e) { console.error("AutoUpdater check error:", e); }
+    } else {
+        loadReleaseInfo({ notifyIfNewer: true });
+    }
+}
 
 function sendUpdateState() {
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -322,15 +343,11 @@ if (app.isPackaged && process.platform === "win32") {
 
     // Only check while nothing is in progress: checking again after an update
     // was found makes Squirrel download it again.
-    const checkForUpdates = () => {
-        if (updateState.status === "idle") autoUpdater.checkForUpdates();
-    };
-
     app.on("ready", () => {
-        setTimeout(checkForUpdates, 10000);
+        setTimeout(() => triggerUpdateCheck(true), STARTUP_CHECK_MS);
     });
 
-    setInterval(checkForUpdates, RELEASE_CHECK_MS);
+    setInterval(() => triggerUpdateCheck(true), RELEASE_CHECK_MS);
 
     autoUpdater.on("update-available", () => {
         updateState.status = "downloading";
@@ -355,14 +372,14 @@ if (app.isPackaged && process.platform === "win32") {
         }
     });
 } else if (app.isPackaged) {
-    const checkRelease = () => loadReleaseInfo({ notifyIfNewer: true });
     app.on("ready", () => {
-        setTimeout(checkRelease, 10000);
+        setTimeout(() => triggerUpdateCheck(true), STARTUP_CHECK_MS);
     });
-    setInterval(checkRelease, RELEASE_CHECK_MS);
+    setInterval(() => triggerUpdateCheck(true), RELEASE_CHECK_MS);
 }
 
 app.whenReady().then(() => {
+    powerMonitor.on("resume", () => triggerUpdateCheck(true));
 
     db = require("./database.js");
 
