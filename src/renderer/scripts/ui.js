@@ -16,32 +16,361 @@ function uiReadable(hex) {
     return `rgb(${rgb.map(Math.round).join(', ')})`;
 }
 
+const UI_THEME_KEYS = [...Object.keys(LOOK_DEFAULTS), 'trackStyle', 'overColor'];
+
+const UI_LOOK_PRESETS = {
+    oled: {
+        baseSurface: 'oled', bgPattern: 'none',
+        accent: 'white', accentColor: '', workColor: '#3ecf8e', breakColor: '#f2c14e', overColor: '#ffffff',
+        liquidGlass: false, glassLevel: 50,
+        bgGlow: false, bgGlowLevel: 25, glowColor: '#ffffff',
+        cursorGlow: true, cursorColor: '#ffffff', cursorGlowLevel: 25, cursorStyle: 'none',
+        trackStyle: 'outline', corners: 'soft', timerFont: 'sans', navStyle: 'white',
+    },
+    aurora: {
+        baseSurface: 'dim', bgPattern: 'aurora',
+        accent: 'teal', accentColor: '', workColor: '#35c9d6', breakColor: '#a78bfa', overColor: '#35c9d6',
+        liquidGlass: true, glassLevel: 70,
+        bgGlow: true, bgGlowLevel: 55, glowColor: '#35c9d6',
+        cursorGlow: true, cursorColor: '#a78bfa', cursorGlowLevel: 50, cursorStyle: 'dots',
+        trackStyle: 'outline', corners: 'round', timerFont: 'sans', navStyle: 'accent',
+    },
+    terminal: {
+        baseSurface: 'oled', bgPattern: 'grid',
+        accent: 'green', accentColor: '', workColor: '#3ecf8e', breakColor: '#f2c14e', overColor: '#3ecf8e',
+        liquidGlass: false, glassLevel: 40,
+        bgGlow: true, bgGlowLevel: 25, glowColor: '#3ecf8e',
+        cursorGlow: true, cursorColor: '#3ecf8e', cursorGlowLevel: 35, cursorStyle: 'plus',
+        trackStyle: 'filled', corners: 'sharp', timerFont: 'mono', navStyle: 'bar',
+    },
+    sunset: {
+        baseSurface: 'charcoal', bgPattern: 'aurora',
+        accent: 'rose', accentColor: '', workColor: '#ff7eb0', breakColor: '#ff9350', overColor: '#ff9350',
+        liquidGlass: true, glassLevel: 65,
+        bgGlow: true, bgGlowLevel: 50, glowColor: '#ff7eb0',
+        cursorGlow: true, cursorColor: '#ff9350', cursorGlowLevel: 45, cursorStyle: 'ring',
+        trackStyle: 'filled', corners: 'round', timerFont: 'sans', navStyle: 'accent',
+    },
+};
+
+function uiSnapshotTheme() {
+    const snap = {};
+    for (const k of UI_THEME_KEYS) snap[k] = ttPrefs[k];
+    return snap;
+}
+
+function uiTogglePresetDetails() {
+    const card = document.getElementById('presets-card');
+    const btn = document.getElementById('preset-details-btn');
+    if (!card || !btn) return;
+    const expanded = card.classList.toggle('expanded');
+    btn.setAttribute('aria-expanded', String(expanded));
+    btn.innerHTML = expanded
+        ? '<i class="fa-solid fa-chevron-up"></i> Hide details'
+        : '<i class="fa-solid fa-chevron-down"></i> Details';
+}
+
+function uiApplyPreset(name) {
+    const preset = UI_LOOK_PRESETS[name];
+    if (!preset) return;
+    Object.assign(ttPrefs, preset);
+    ttSavePrefs();
+    uiApplyAppearance();
+    ttSyncPrefInputs();
+    const label = document.querySelector(`.preset-card[data-preset="${name}"] .preset-name`);
+    showToast(`Applied ${label ? label.textContent : name} preset`);
+}
+
+function uiSaveCustomPreset() {
+    openModal('Save Theme Preset', 'Give your current look a name:', '', (value) => {
+        const name = String(value || '').trim().slice(0, 28);
+        if (!name) return;
+        const list = Array.isArray(ttPrefs.customPresets) ? [...ttPrefs.customPresets] : [];
+        list.push({ id: Date.now().toString(36), name, theme: uiSnapshotTheme() });
+        ttPrefs.customPresets = list;
+        ttSavePrefs();
+        uiRenderCustomPresets();
+        showToast(`Saved "${name}" preset`);
+    });
+}
+
+function uiApplyCustomPreset(id) {
+    const list = Array.isArray(ttPrefs.customPresets) ? ttPrefs.customPresets : [];
+    const p = list.find(x => x.id === id);
+    if (!p || !p.theme) return;
+    Object.assign(ttPrefs, p.theme);
+    ttSavePrefs();
+    uiApplyAppearance();
+    ttSyncPrefInputs();
+    showToast(`Applied "${p.name}"`);
+}
+
+function uiDeleteCustomPreset(id) {
+    const list = Array.isArray(ttPrefs.customPresets) ? ttPrefs.customPresets : [];
+    ttPrefs.customPresets = list.filter(x => x.id !== id);
+    ttSavePrefs();
+    uiRenderCustomPresets();
+    showToast('Preset deleted');
+}
+
+function uiRenderCustomPresets() {
+    const wrap = document.getElementById('custom-presets-list');
+    if (!wrap) return;
+    const accentHexMap = { blue: '#5b9bff', green: '#3ecf8e', teal: '#35c9d6', violet: '#a78bfa', rose: '#ff7eb0', amber: '#f2c14e', white: '#f2f2f4' };
+    const list = Array.isArray(ttPrefs.customPresets) ? ttPrefs.customPresets : [];
+    wrap.innerHTML = list.map(p => {
+        const c = p.theme && p.theme.accent === 'custom' && p.theme.accentColor ? p.theme.accentColor : (accentHexMap[p.theme && p.theme.accent] || '#5b9bff');
+        return `<span class="custom-preset-chip">
+            <button onclick="uiApplyCustomPreset('${ttEsc(p.id)}')" title="Apply ${ttEsc(p.name)}"><i class="cp-dot" style="--cp-c:${ttEsc(c)}"></i>${ttEsc(p.name)}</button>
+            <button class="cp-del" onclick="uiDeleteCustomPreset('${ttEsc(p.id)}')" title="Delete preset" aria-label="Delete ${ttEsc(p.name)}"><i class="fa-solid fa-xmark"></i></button>
+        </span>`;
+    }).join('');
+}
+
+function uiExportThemeCode() {
+    try {
+        const code = 'TT-THEME:' + btoa(JSON.stringify(uiSnapshotTheme()));
+        api.copyText(code);
+        showToast('Theme code copied to clipboard');
+    } catch (e) {
+        showToast('Could not export theme');
+    }
+}
+
+function uiImportThemeCode() {
+    openModal('Import Theme Code', 'Paste a TT-THEME:... code to apply it:', '', (raw) => {
+        try {
+            const text = String(raw || '').trim();
+            const payload = text.startsWith('TT-THEME:') ? text.slice(9) : text;
+            const data = JSON.parse(atob(payload));
+            if (!data || typeof data !== 'object') throw new Error('Invalid');
+            for (const k of UI_THEME_KEYS) {
+                if (Object.prototype.hasOwnProperty.call(data, k)) ttPrefs[k] = data[k];
+            }
+            ttSavePrefs();
+            uiApplyAppearance();
+            ttSyncPrefInputs();
+            showToast('Theme imported!');
+        } catch (e) {
+            showToast('Invalid theme code');
+        }
+    });
+}
+
+function uiResetLook() {
+    Object.assign(ttPrefs, LOOK_DEFAULTS, { trackStyle: 'outline', overColor: '#5b9bff' });
+    ttSavePrefs();
+    uiApplyAppearance();
+    ttSyncPrefInputs();
+    showToast('Appearance reset to defaults');
+}
+
+function uiActivePreset() {
+    for (const [name, p] of Object.entries(UI_LOOK_PRESETS)) {
+        if (Object.entries(p).every(([k, v]) => ttPrefs[k] === v)) return name;
+    }
+    return '';
+}
+
 function uiApplyAppearance() {
     lookApply(ttPrefs);
     const cursorColor = ttPrefs.cursorColor || ttPrefs.glowColor;
-    for (const [group, value] of [['accent', ttPrefs.accent], ['glow', ttPrefs.glowColor], ['cursor', cursorColor], ['over', ttPrefs.overColor]]) {
+    const accentHexMap = { blue: '#5b9bff', green: '#3ecf8e', teal: '#35c9d6', violet: '#a78bfa', rose: '#ff7eb0', amber: '#f2c14e', white: '#f2f2f4' };
+    for (const [group, value] of [['accent', ttPrefs.accent], ['glow', ttPrefs.glowColor], ['cursor', cursorColor], ['over', ttPrefs.overColor], ['work', ttPrefs.workColor || '#3ecf8e'], ['break', ttPrefs.breakColor || '#f2c14e']]) {
         const all = [...document.querySelectorAll(`#${group}-swatches [data-value]`)];
         all.forEach(b => {
             b.classList.toggle('active', b.dataset.value === value);
             b.setAttribute('aria-pressed', b.dataset.value === value);
         });
         const custom = document.querySelector(`#${group}-swatches .swatch-custom`);
-        if (custom) custom.classList.toggle('active', !all.some(b => b.dataset.value === value));
+        if (custom) custom.classList.toggle('active', group === 'accent' ? value === 'custom' : !all.some(b => b.dataset.value === value));
     }
+    const accentInput = document.getElementById('pref-accentColor');
+    if (accentInput) accentInput.value = (ttPrefs.accent === 'custom' && ttPrefs.accentColor) ? ttPrefs.accentColor : (accentHexMap[ttPrefs.accent] || '#5b9bff');
     for (const key of ['glassLevel', 'bgGlowLevel', 'cursorGlowLevel']) document.getElementById('out-' + key).textContent = `${ttPrefs[key]}%`;
     document.getElementById('pref-glowColor').value = ttPrefs.glowColor;
     document.getElementById('pref-cursorColor').value = cursorColor;
     document.getElementById('pref-overColor').value = ttPrefs.overColor;
+    const workInput = document.getElementById('pref-workColor');
+    if (workInput) workInput.value = ttPrefs.workColor || '#3ecf8e';
+    const breakInput = document.getElementById('pref-breakColor');
+    if (breakInput) breakInput.value = ttPrefs.breakColor || '#f2c14e';
     document.documentElement.style.setProperty('--over-color', uiReadable(ttPrefs.overColor));
     document.body.classList.toggle('track-outline', ttPrefs.trackStyle === 'outline');
     document.querySelectorAll('#time-format .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.format === ttPrefs.timeFormat));
+    document.querySelectorAll('#surface-pick .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.surface === (ttPrefs.baseSurface || 'oled')));
+    document.querySelectorAll('#bg-pattern-pick .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.pattern === (ttPrefs.bgPattern || 'none')));
+    document.querySelectorAll('#density-pick .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.density === (ttPrefs.density || 'default')));
+    document.querySelectorAll('#nav-style-pick .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.navStyle === (ttPrefs.navStyle || 'white')));
+    document.querySelectorAll('#motion-pick .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.motion === (ttPrefs.motion || 'full')));
+    document.querySelectorAll('#corners-pick .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.corners === (ttPrefs.corners || 'auto')));
+    document.querySelectorAll('#timer-font-pick .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.font === (ttPrefs.timerFont || 'sans')));
+    const activePreset = uiActivePreset();
+    document.querySelectorAll('#look-presets .preset-card').forEach(b => {
+        const active = b.dataset.preset === activePreset;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active);
+    });
+    uiRenderCustomPresets();
     document.querySelectorAll('#track-pick .pick-tile').forEach(b => b.setAttribute('aria-pressed', b.dataset.track === ttPrefs.trackStyle));
-    document.querySelectorAll('#dots-pick .pick-tile').forEach(b => b.setAttribute('aria-pressed', b.dataset.dots === String(ttPrefs.cursorDots)));
+    const cursorStyle = lookResolveCursorStyle(ttPrefs);
+    document.querySelectorAll('#dots-pick .pick-tile').forEach(b => b.setAttribute('aria-pressed', b.dataset.style === cursorStyle));
+    if (typeof ttSyncCharUI === 'function') ttSyncCharUI();
     document.body.classList.toggle('nav-narrow', uiNarrow.matches);
     document.body.classList.toggle('nav-rail', uiNarrow.matches || !!ttPrefs.sidebarCollapsed);
     uiMoveNav();
     const cb = document.getElementById('pref-sidebarCollapsed');
     if (cb) cb.checked = !!ttPrefs.sidebarCollapsed;
+    for (const k of ['showSeconds', 'showFeed', 'showTrack', 'showNavLive']) {
+        const el = document.getElementById('pref-' + k);
+        if (el) el.checked = ttPrefs[k] !== false;
+    }
+    uiApplyDashCards();
+}
+
+// ---------- Customizable dashboard cards (reorder + show/hide) ----------
+const UI_DASH_CARDS = {
+    break: { label: 'Break taken', icon: 'fa-mug-hot' },
+    punch: { label: 'Punched in', icon: 'fa-sign-in-alt' },
+    week:  { label: 'This week', icon: 'fa-chart-column' },
+};
+const UI_DASH_DEFAULT_ORDER = ['break', 'punch', 'week'];
+
+function uiNormalizeDashOrder(order) {
+    const valid = Array.isArray(order) ? order.filter(k => UI_DASH_CARDS[k]) : [];
+    const seen = new Set();
+    const out = [];
+    for (const k of [...valid, ...UI_DASH_DEFAULT_ORDER]) {
+        if (!seen.has(k)) { seen.add(k); out.push(k); }
+    }
+    return out;
+}
+
+function uiGetDashVisibility() {
+    const saved = ttPrefs.dashCards && typeof ttPrefs.dashCards === 'object' ? ttPrefs.dashCards : {};
+    const out = {};
+    for (const k of UI_DASH_DEFAULT_ORDER) out[k] = saved[k] !== false;
+    return out;
+}
+
+function uiApplyDashCards() {
+    const grid = document.getElementById('dash-grid');
+    if (!grid) return;
+    const order = uiNormalizeDashOrder(ttPrefs.dashOrder);
+    const vis = uiGetDashVisibility();
+    let visibleCount = 0;
+    for (const key of order) {
+        const card = grid.querySelector(`[data-card="${key}"]`);
+        if (!card) continue;
+        grid.appendChild(card);
+        card.hidden = !vis[key];
+        if (vis[key]) visibleCount++;
+    }
+    grid.dataset.cols = String(visibleCount);
+    uiRenderDashCardPrefs();
+}
+
+function uiRenderDashCardPrefs() {
+    const list = document.getElementById('dash-cards-list');
+    if (!list) return;
+    const order = uiNormalizeDashOrder(ttPrefs.dashOrder);
+    const vis = uiGetDashVisibility();
+    list.innerHTML = order.map((key, i) => {
+        const meta = UI_DASH_CARDS[key];
+        return `<div class="pref-row dash-pref-row">
+            <span class="dash-pref-name"><i class="fa-solid ${meta.icon}"></i>${meta.label}</span>
+            <span class="dash-pref-controls">
+                <button class="icon-btn dash-move-btn" onclick="uiMoveDashCard('${key}', -1)" ${i === 0 ? 'disabled' : ''} title="Move earlier" aria-label="Move ${meta.label} earlier"><i class="fa-solid fa-chevron-up"></i></button>
+                <button class="icon-btn dash-move-btn" onclick="uiMoveDashCard('${key}', 1)" ${i === order.length - 1 ? 'disabled' : ''} title="Move later" aria-label="Move ${meta.label} later"><i class="fa-solid fa-chevron-down"></i></button>
+                <input type="checkbox" class="tt-switch" ${vis[key] ? 'checked' : ''} onchange="uiToggleDashCard('${key}', this.checked)" aria-label="Show ${meta.label}">
+            </span>
+        </div>`;
+    }).join('');
+}
+
+function uiMoveDashCard(key, dir) {
+    const order = uiNormalizeDashOrder(ttPrefs.dashOrder);
+    const i = order.indexOf(key);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    setPref('dashOrder', order);
+}
+
+function uiToggleDashCard(key, visible) {
+    const vis = uiGetDashVisibility();
+    vis[key] = !!visible;
+    setPref('dashCards', vis);
+}
+
+function uiResetDashCards() {
+    ttPrefs.dashOrder = [...UI_DASH_DEFAULT_ORDER];
+    ttPrefs.dashCards = { break: true, punch: true, week: true };
+    ttSavePrefs();
+    uiApplyDashCards();
+    showToast('Dashboard cards reset');
+}
+
+function uiInitDashDrag() {
+    const grid = document.getElementById('dash-grid');
+    if (!grid) return;
+    let dragging = null;
+    let startOrder = '';
+    let allowDrag = false;
+
+    const currentOrder = () => [...grid.querySelectorAll('[data-card]')].map(el => el.dataset.card);
+    const clearDragState = () => {
+        grid.querySelectorAll('.dragging, .drag-over').forEach(el => el.classList.remove('dragging', 'drag-over'));
+    };
+
+    // Keep buttons, links and inputs inside cards fully clickable (not draggable).
+    // When SortableJS attaches (see index.html), let Sortable handle dragging for
+    // the same smooth sliding animation as Mewurk widgets.
+    grid.addEventListener('pointerdown', e => {
+        if (grid.dataset.sortable) return;
+        allowDrag = !e.target.closest('button, a, input, label, select, textarea');
+    });
+
+    grid.addEventListener('dragstart', e => {
+        if (grid.dataset.sortable) return;
+        const card = e.target.closest('[data-card]');
+        if (!card || !allowDrag) { e.preventDefault(); return; }
+        dragging = card;
+        startOrder = currentOrder().join(',');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', card.dataset.card);
+        requestAnimationFrame(() => card.classList.add('dragging'));
+    });
+
+    grid.addEventListener('dragover', e => {
+        if (grid.dataset.sortable || !dragging) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const target = e.target.closest('[data-card]');
+        grid.querySelectorAll('.drag-over').forEach(el => { if (el !== target) el.classList.remove('drag-over'); });
+        if (!target || target === dragging) return;
+        target.classList.add('drag-over');
+        const rect = target.getBoundingClientRect();
+        const after = e.clientX > rect.left + rect.width / 2;
+        if (after) target.after(dragging);
+        else target.before(dragging);
+    });
+
+    grid.addEventListener('drop', e => {
+        if (grid.dataset.sortable || !dragging) return;
+        e.preventDefault();
+    });
+
+    grid.addEventListener('dragend', () => {
+        if (grid.dataset.sortable || !dragging) return;
+        const order = currentOrder();
+        dragging = null;
+        clearDragState();
+        if (order.join(',') !== startOrder) {
+            setPref('dashOrder', order);
+            showToast('Dashboard layout saved');
+        }
+    });
 }
 
 function toggleSidebar() {
@@ -53,12 +382,22 @@ function uiSettingsTab(name) {
     document.querySelectorAll('.set-pages > section').forEach(s => { s.hidden = s.dataset.tab !== name; });
 }
 
-const UI_LOOK_PREFS = new Set(['accent', 'overColor', 'timeFormat', 'trackStyle', 'sidebarCollapsed', 'liquidGlass', 'glassLevel', 'glowColor', 'bgGlow', 'bgGlowLevel', 'cursorGlowLevel', 'cursorColor', 'cursorDots']);
+const UI_LOOK_PREFS = new Set(['baseSurface', 'bgPattern', 'accent', 'accentColor', 'workColor', 'breakColor', 'overColor', 'timeFormat', 'trackStyle', 'sidebarCollapsed', 'liquidGlass', 'glassLevel', 'glowColor', 'bgGlow', 'bgGlowLevel', 'cursorGlowLevel', 'cursorColor', 'cursorStyle', 'cursorDots', 'characterType', 'characterStyle', 'characterInterval', 'characterOpacity', 'characterColor', 'motion', 'corners', 'timerFont', 'density', 'navStyle', 'showSeconds', 'showFeed', 'showTrack', 'showNavLive', 'dashOrder', 'dashCards']);
 
 // Called by setPref() for every change.
 function uiOnPrefChanged(key) {
+    if (key === 'cursorStyle') {
+        ttPrefs.cursorDots = ttPrefs.cursorStyle !== 'none';
+        ttSavePrefs();
+    }
     if (UI_LOOK_PREFS.has(key)) uiApplyAppearance();
     if (key === 'cursorGlow' && !ttPrefs.cursorGlow) uiGlowOff();
+    if ((key === 'characterType' || key === 'characterInterval' || key === 'motion') && typeof ttScheduleCharacter === 'function') {
+        ttScheduleCharacter();
+    }
+    if (key === 'characterStyle' && typeof ttTriggerCharacter === 'function' && (ttPrefs.characterType || 'off') !== 'off') {
+        ttTriggerCharacter(false);
+    }
 }
 
 // ---------- Shell ----------
@@ -102,9 +441,9 @@ function uiSetTimer(el, text) {
         const d = el.children[i];
         if (d.textContent === c) return;
         d.textContent = c;
-        if (!uiCalm.matches) d.animate(
+        if (!uiCalm.matches && ttPrefs.motion !== 'off') d.animate(
             [{ transform: 'translateY(-22%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-            { duration: 260, easing: 'cubic-bezier(.3, 1.2, .4, 1)' });
+            { duration: ttPrefs.motion === 'subtle' ? 180 : 280, easing: 'cubic-bezier(.22, 1.2, .36, 1)' });
     });
 }
 
@@ -343,7 +682,9 @@ function uiTickFeed() {
 }
 
 uiNarrow.addEventListener('change', uiApplyAppearance);
+uiInitDashDrag();
 uiApplyAppearance();
+if (typeof ttInitCharacters === 'function') ttInitCharacters();
 uiRenderClock();
 setInterval(uiRenderClock, 10000);
 new ResizeObserver(uiMoveNav).observe(document.querySelector('.sidebar'));

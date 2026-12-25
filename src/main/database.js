@@ -3,7 +3,8 @@ const path = require("path");
 const { app } = require("electron");
 const { MongoClient, ObjectId } = require("mongodb");
 const bcrypt = require("bcryptjs");
-require("dotenv").config({ path: path.join(__dirname, ".env") });
+const ROOT_DIR = path.join(__dirname, "..", "..");
+require("dotenv").config({ path: path.join(ROOT_DIR, ".env") });
 
 let mongoDb = null;
 let mongoConnecting = null;
@@ -12,7 +13,7 @@ let mongoConnecting = null;
 // which is bundled with the app. Secrets like GITHUB_TOKEN never ship.
 function readAppConfig() {
     try {
-        return JSON.parse(require("fs").readFileSync(path.join(__dirname, "app-config.json"), "utf8"));
+        return JSON.parse(require("fs").readFileSync(path.join(ROOT_DIR, "app-config.json"), "utf8"));
     } catch (e) {
         return {};
     }

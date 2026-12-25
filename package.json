@@ -1,9 +1,9 @@
 {
   "name": "timetracker",
-  "version": "1.0.20",
+  "version": "1.0.21",
   "description": "Office Punch In/Out Timetracker",
   "author": "Talha",
-  "main": "main.js",
+  "main": "src/main/main.js",
   "repository": {
     "type": "git",
     "url": "https://github.com/talhaaa16/timetracker.git"

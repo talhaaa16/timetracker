@@ -1,0 +1,667 @@
+/* =============================================================================
+   Background characters: Dragon, Phoenix, Spirit Wolf, Koi Fish, Owl, Kitsune
+   Pure transform + opacity animations (no blur filters, 0% CPU when idle).
+   Colors follow --char-custom if set, otherwise active --accent-color / --cursor-color.
+   ============================================================================= */
+
+/* ---------- Settings card & compact character picker ---------- */
+.char-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.char-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 6px 8px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 13px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color .16s, background-color .16s, color .16s, transform .16s cubic-bezier(.22, 1, .36, 1), box-shadow .18s;
+}
+
+.char-tile:hover {
+    color: #fff;
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+}
+
+.char-tile:active {
+    transform: scale(.97);
+}
+
+.char-tile[aria-pressed="true"] {
+    color: #fff;
+    border-color: var(--char-custom, var(--accent-color));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--char-custom, var(--accent-color)) 45%, transparent);
+    background: color-mix(in srgb, var(--char-custom, var(--accent-color)) 9%, var(--bg-secondary));
+}
+
+.char-tile-icon {
+    width: 48px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--char-custom, var(--accent-color)) 20%, transparent), transparent) #050508;
+    border: 1px solid rgba(255, 255, 255, .07);
+}
+
+.char-tile[data-char="off"] .char-tile-icon {
+    background: #060609;
+}
+
+.char-tile-icon svg {
+    width: 40px;
+    height: 30px;
+    display: block;
+    overflow: visible;
+}
+
+.char-tile .ct-body {
+    fill: color-mix(in srgb, var(--char-custom, var(--accent-color)) 26%, #09090d);
+    stroke: color-mix(in srgb, var(--char-custom, var(--accent-color)) 84%, #fff);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.char-tile .ct-accent {
+    fill: color-mix(in srgb, var(--char-custom, var(--accent-color)) 72%, #fff);
+}
+
+.char-tile .ct-line {
+    fill: none;
+    stroke: color-mix(in srgb, var(--char-custom, var(--cursor-color, var(--glow))) 80%, #fff);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+}
+
+.char-details {
+    margin-top: 12px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-color);
+    animation: fadeIn .18s ease-out;
+}
+
+.char-details[hidden] {
+    display: none;
+}
+
+.char-details-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0 4px;
+}
+
+.char-details-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.char-details-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.char-details-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* Style mini preview tiles inside character details */
+.pick-view.char-style-tile {
+    --cht: var(--char-custom, var(--accent-color));
+    --chs: var(--char-custom, var(--cursor-color, var(--glow)));
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--cht) 24%, transparent), transparent) #000;
+}
+
+.pick-view.char-style-tile svg {
+    width: 56px;
+    height: 46px;
+    display: block;
+    overflow: visible;
+}
+
+.pick-view.char-style-tile .dt-body {
+    fill: color-mix(in srgb, var(--cht) 30%, #09090d);
+    stroke: color-mix(in srgb, var(--cht) 88%, #fff);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.pick-view.char-style-tile .dt-eye {
+    fill: color-mix(in srgb, var(--cht) 38%, #fff);
+}
+
+.pick-view.char-style-tile .dt-ring {
+    fill: none;
+    stroke: color-mix(in srgb, var(--chs) 85%, #fff);
+    stroke-width: 1.3;
+    opacity: .78;
+}
+
+.pick-view.char-style-tile .dt-breath {
+    fill: color-mix(in srgb, var(--cht) 78%, transparent);
+    opacity: .72;
+}
+
+.pick-view.char-style-tile.st-shadow {
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--cht) 12%, transparent), transparent) #000;
+}
+
+.pick-view.char-style-tile.st-shadow .dt-body {
+    fill: color-mix(in srgb, var(--cht) 16%, #09090d);
+    stroke: color-mix(in srgb, var(--cht) 42%, transparent);
+}
+
+.pick-view.char-style-tile.st-rise svg {
+    transform: translateY(5px);
+}
+
+.pick-view.char-style-tile.st-perch svg {
+    transform: translate(6px, -6px) scaleX(-1);
+}
+
+.pick-view.char-style-tile.st-flip svg {
+    transform: scaleX(-1);
+}
+
+.pick-view.char-style-tile.st-tilt svg {
+    transform: rotate(-10deg);
+}
+
+.pick-tile:hover .pick-view.char-style-tile .dt-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ctRingPulse 1.3s ease-out infinite;
+}
+
+@keyframes ctRingPulse {
+    0% { opacity: .9; transform: scale(.7); }
+    100% { opacity: 0; transform: scale(1.6); }
+}
+
+.swatch.swatch-auto {
+    background: conic-gradient(from 0deg, var(--accent-color) 0 50%, var(--cursor-color, var(--glow)) 50% 100%);
+    position: relative;
+}
+
+.swatch.swatch-auto::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: #0a0a0d;
+    border: 1px solid rgba(255, 255, 255, .28);
+}
+
+@media (max-width: 820px) {
+    .char-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* ---------- Live full-screen background character stage ---------- */
+.bg-character {
+    --dg-c: var(--char-custom, var(--accent-color));
+    --dg-s: var(--char-custom, var(--cursor-color, var(--glow)));
+    --dg-core: color-mix(in srgb, var(--dg-c) 42%, #fff);
+    --dg-body: color-mix(in srgb, var(--dg-c) 22%, #06060a);
+    --dg-wing: color-mix(in srgb, var(--dg-c) 38%, #08080c);
+    --dg-line: color-mix(in srgb, var(--dg-c) 78%, #fff);
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.bg-character.active {
+    visibility: visible;
+}
+
+.bg-character .ch-flash {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: radial-gradient(72vw 72vh at 58% 42%, color-mix(in srgb, var(--dg-c) 32%, transparent), color-mix(in srgb, var(--dg-s) 13%, transparent) 44%, transparent 74%);
+}
+
+.bg-character .ch-actor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: clamp(460px, 58vw, 820px);
+    height: auto;
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.bg-character .ch-actor svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+}
+
+/* Shared SVG paint classes (auto-match active theme or custom color) */
+.bg-character .dg-fill-body { fill: var(--dg-body); stroke: var(--dg-line); stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.bg-character .dg-fill-belly { fill: none; stroke: color-mix(in srgb, var(--dg-s) 52%, transparent); stroke-width: 1.25; stroke-linecap: round; }
+.bg-character .dg-fill-wing { fill: color-mix(in srgb, var(--dg-wing) 76%, transparent); stroke: var(--dg-line); stroke-width: 1.45; stroke-linejoin: round; }
+.bg-character .dg-fill-wing-back { fill: color-mix(in srgb, var(--dg-body) 88%, transparent); stroke: color-mix(in srgb, var(--dg-c) 54%, transparent); stroke-width: 1.25; stroke-linejoin: round; }
+.bg-character .dg-rib { fill: none; stroke: color-mix(in srgb, var(--dg-s) 78%, transparent); stroke-width: 1.3; stroke-linecap: round; }
+.bg-character .dg-spine { fill: color-mix(in srgb, var(--dg-c) 82%, #fff); stroke: none; }
+.bg-character .dg-horn { fill: color-mix(in srgb, var(--dg-s) 72%, #fff); stroke: var(--dg-body); stroke-width: .7; stroke-linejoin: round; }
+.bg-character .dg-fang { fill: var(--dg-core); }
+.bg-character .dg-eye { fill: var(--dg-core); }
+.bg-character .dg-eye-halo { fill: var(--dg-c); opacity: .52; }
+.bg-character .dg-nostril { fill: var(--dg-s); opacity: .7; }
+.bg-character .dg-patch { fill: color-mix(in srgb, var(--dg-c) 58%, transparent); }
+.bg-character .dg-moon { fill: color-mix(in srgb, var(--dg-core) 62%, transparent); stroke: var(--dg-line); stroke-width: 1; opacity: .72; }
+.bg-character .dg-breath-outer { fill: var(--dg-c); opacity: 0; }
+.bg-character .dg-breath-mid { fill: var(--dg-s); opacity: 0; }
+.bg-character .dg-breath-core { fill: var(--dg-core); opacity: 0; }
+.bg-character .dg-ring {
+    fill: none;
+    stroke: var(--dg-line);
+    stroke-width: 2.4;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.bg-character .dg-arc {
+    fill: none;
+    stroke: var(--dg-line);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: left center;
+}
+.bg-character .dg-spark {
+    fill: var(--dg-core);
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.bg-character .dg-bubble {
+    fill: color-mix(in srgb, var(--dg-c) 16%, transparent);
+    stroke: var(--dg-line);
+    stroke-width: 1.3;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.bg-character .dg-wisp {
+    fill: var(--dg-core);
+    stroke: var(--dg-c);
+    stroke-width: 2;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+/* Dragon shadow subtlety */
+.bg-character.mode-shadow { --dg-line: color-mix(in srgb, var(--dg-c) 40%, transparent); }
+.bg-character.mode-shadow .dg-fill-wing { fill: color-mix(in srgb, var(--dg-body) 68%, transparent); }
+
+/* Disabled when Animations = Off */
+:root[data-motion="off"] .bg-character { display: none !important; }
+
+/* ---------- Pivot points per character ---------- */
+/* Dragon */
+.bg-character.char-dragon .dg-wing-front { transform-origin: 236px 146px; }
+.bg-character.char-dragon .dg-wing-back { transform-origin: 222px 138px; }
+.bg-character.char-dragon .dg-tail { transform-origin: 184px 162px; }
+.bg-character.char-dragon .dg-head { transform-origin: 314px 116px; }
+.bg-character.char-dragon .dg-jaw { transform-origin: 364px 104px; }
+.bg-character.char-dragon .dg-breath { transform-origin: 404px 100px; }
+
+/* Phoenix */
+.bg-character.char-phoenix .ph-wing-l { transform-origin: 242px 134px; }
+.bg-character.char-phoenix .ph-wing-r { transform-origin: 258px 134px; }
+.bg-character.char-phoenix .ph-tail { transform-origin: 246px 164px; }
+
+/* Wolf */
+.bg-character.char-wolf .wf-head { transform-origin: 242px 134px; }
+.bg-character.char-wolf .wf-jaw { transform-origin: 282px 108px; }
+
+/* Koi */
+.bg-character.char-koi .ki-tail { transform-origin: 148px 132px; }
+.bg-character.char-koi .ki-fin-top { transform-origin: 256px 108px; }
+.bg-character.char-koi .ki-fin-bot { transform-origin: 256px 156px; }
+
+/* Owl */
+.bg-character.char-owl .ow-wing-l { transform-origin: 214px 128px; }
+.bg-character.char-owl .ow-wing-r { transform-origin: 246px 128px; }
+
+/* Kitsune */
+.bg-character.char-kitsune .kt-tails { transform-origin: 182px 150px; }
+.bg-character.char-kitsune .kt-tail-a { transform-origin: 182px 150px; }
+.bg-character.char-kitsune .kt-tail-b { transform-origin: 182px 150px; }
+
+/* ---------- DRAGON animations ---------- */
+.bg-character.active.char-dragon.mode-swoop .ch-actor { animation: dgSwoop 6.8s cubic-bezier(.32, .02, .22, 1) forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-wing-front { animation: dgFlapFront .72s ease-in-out 9; }
+.bg-character.active.char-dragon.mode-swoop .dg-wing-back { animation: dgFlapBack .72s ease-in-out 9; }
+.bg-character.active.char-dragon.mode-swoop .dg-tail { animation: dgTail 1.1s ease-in-out 6; }
+.bg-character.active.char-dragon.mode-swoop .dg-head { animation: dgHeadRoar 6.8s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-jaw { animation: dgJawRoar 6.8s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-breath-outer { animation: dgBreathOuter 6.8s ease-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-breath-mid { animation: dgBreathMid 6.8s ease-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-breath-core { animation: dgBreathCore 6.8s ease-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-ring-1 { animation: dgRing 6.8s ease-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-ring-2 { animation: dgRing 6.8s .18s ease-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-ring-3 { animation: dgRing 6.8s .36s ease-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .dg-spark { animation: dgSpark 6.8s ease-out forwards; }
+.bg-character.active.char-dragon.mode-swoop .ch-flash { animation: chFlash 6.8s ease-out forwards; }
+
+.bg-character.active.char-dragon.mode-rise .ch-actor { animation: dgRise 6.2s cubic-bezier(.22, .06, .2, 1) forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-wing-front { animation: dgFlapFront .78s ease-in-out 8; }
+.bg-character.active.char-dragon.mode-rise .dg-wing-back { animation: dgFlapBack .78s ease-in-out 8; }
+.bg-character.active.char-dragon.mode-rise .dg-tail { animation: dgTail 1.15s ease-in-out 5; }
+.bg-character.active.char-dragon.mode-rise .dg-head { animation: dgHeadRoar 6.2s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-jaw { animation: dgJawRoar 6.2s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-breath-outer { animation: dgBreathOuter 6.2s ease-out forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-breath-mid { animation: dgBreathMid 6.2s ease-out forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-breath-core { animation: dgBreathCore 6.2s ease-out forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-ring-1 { animation: dgRing 6.2s ease-out forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-ring-2 { animation: dgRing 6.2s .18s ease-out forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-ring-3 { animation: dgRing 6.2s .36s ease-out forwards; }
+.bg-character.active.char-dragon.mode-rise .dg-spark { animation: dgSpark 6.2s ease-out forwards; }
+.bg-character.active.char-dragon.mode-rise .ch-flash { animation: chFlash 6.2s ease-out forwards; }
+
+.bg-character.active.char-dragon.mode-shadow .ch-actor { animation: dgShadow 8.2s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-shadow .dg-wing-front { animation: dgFlapGentle 1.15s ease-in-out 7; }
+.bg-character.active.char-dragon.mode-shadow .dg-wing-back { animation: dgFlapGentleBack 1.15s ease-in-out 7; }
+.bg-character.active.char-dragon.mode-shadow .dg-tail { animation: dgTail 1.6s ease-in-out 5; }
+.bg-character.active.char-dragon.mode-shadow .dg-jaw { animation: dgJawRoar 8.2s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-shadow .dg-ring-1 { animation: dgRingSoft 8.2s ease-out forwards; }
+.bg-character.active.char-dragon.mode-shadow .dg-ring-2 { animation: dgRingSoft 8.2s .25s ease-out forwards; }
+.bg-character.active.char-dragon.mode-shadow .dg-spark { animation: dgSparkSoft 8.2s ease-out forwards; }
+
+.bg-character.active.char-dragon.mode-perch .ch-actor { animation: dgPerch 5.4s cubic-bezier(.22, .1, .2, 1) forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-wing-front { animation: dgFlapFlare 5.4s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-wing-back { animation: dgFlapFlareBack 5.4s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-tail { animation: dgTail 1.1s ease-in-out 5; }
+.bg-character.active.char-dragon.mode-perch .dg-head { animation: dgHeadRoar 5.4s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-jaw { animation: dgJawRoar 5.4s ease-in-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-breath-outer { animation: dgBreathOuter 5.4s ease-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-breath-mid { animation: dgBreathMid 5.4s ease-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-breath-core { animation: dgBreathCore 5.4s ease-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-ring-1 { animation: dgRing 5.4s ease-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-ring-2 { animation: dgRing 5.4s .18s ease-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-ring-3 { animation: dgRing 5.4s .34s ease-out forwards; }
+.bg-character.active.char-dragon.mode-perch .dg-spark { animation: dgSpark 5.4s ease-out forwards; }
+.bg-character.active.char-dragon.mode-perch .ch-flash { animation: chFlash 5.4s ease-out forwards; }
+
+/* ---------- PHOENIX animations ---------- */
+.bg-character.active.char-phoenix.mode-rise .ch-actor { animation: phRise 6.4s cubic-bezier(.22, .08, .2, 1) forwards; }
+.bg-character.active.char-phoenix.mode-swoop .ch-actor { animation: phSwoop 6.8s ease-in-out forwards; }
+.bg-character.active.char-phoenix.mode-burst .ch-actor { animation: phBurst 5.8s cubic-bezier(.2, .08, .2, 1) forwards; }
+.bg-character.active.char-phoenix .ph-wing-l { animation: phWingL .82s ease-in-out 8; }
+.bg-character.active.char-phoenix .ph-wing-r { animation: phWingR .82s ease-in-out 8; }
+.bg-character.active.char-phoenix .ph-tail { animation: dgTail 1.2s ease-in-out 6; }
+.bg-character.active.char-phoenix .dg-ring-1 { animation: dgRing 6.2s ease-out forwards; }
+.bg-character.active.char-phoenix .dg-ring-2 { animation: dgRing 6.2s .2s ease-out forwards; }
+.bg-character.active.char-phoenix .dg-ring-3 { animation: dgRing 6.2s .4s ease-out forwards; }
+.bg-character.active.char-phoenix .dg-spark { animation: dgSpark 6.2s ease-out forwards; }
+.bg-character.active.char-phoenix .ch-flash { animation: chFlash 6.2s ease-out forwards; }
+
+/* ---------- WOLF animations ---------- */
+.bg-character.active.char-wolf.mode-howl .ch-actor { animation: wfRise 6.8s ease-in-out forwards; }
+.bg-character.active.char-wolf.mode-prowl .ch-actor { animation: wfProwl 7.2s ease-in-out forwards; }
+.bg-character.active.char-wolf.mode-shadow .ch-actor { animation: wfShadow 7.8s ease-in-out forwards; }
+.bg-character.active.char-wolf .wf-head { animation: wfHeadHowl 6.8s ease-in-out forwards; }
+.bg-character.active.char-wolf .wf-jaw { animation: wfJawHowl 6.8s ease-in-out forwards; }
+.bg-character.active.char-wolf .dg-arc-1 { animation: wfArc 6.8s ease-out forwards; }
+.bg-character.active.char-wolf .dg-arc-2 { animation: wfArc 6.8s .22s ease-out forwards; }
+.bg-character.active.char-wolf .dg-arc-3 { animation: wfArc 6.8s .44s ease-out forwards; }
+.bg-character.active.char-wolf .dg-spark { animation: dgSpark 6.8s ease-out forwards; }
+.bg-character.active.char-wolf:not(.mode-shadow) .ch-flash { animation: chFlashSoft 6.8s ease-out forwards; }
+
+/* ---------- KOI animations ---------- */
+.bg-character.active.char-koi.mode-swim .ch-actor { animation: kiSwim 8.6s ease-in-out forwards; }
+.bg-character.active.char-koi.mode-circle .ch-actor { animation: kiCircle 9.2s ease-in-out forwards; }
+.bg-character.active.char-koi.mode-leap .ch-actor { animation: kiLeap 7.2s cubic-bezier(.28, .04, .22, 1) forwards; }
+.bg-character.active.char-koi .ki-tail { animation: kiTail .9s ease-in-out 10; }
+.bg-character.active.char-koi .ki-fin-top { animation: kiFinTop 1.2s ease-in-out 8; }
+.bg-character.active.char-koi .ki-fin-bot { animation: kiFinBot 1.2s ease-in-out 8; }
+.bg-character.active.char-koi .dg-ring-1 { animation: kiRipple 2.2s ease-out 4; }
+.bg-character.active.char-koi .dg-ring-2 { animation: kiRipple 2.2s .7s ease-out 3; }
+.bg-character.active.char-koi .dg-bubble { animation: kiBubble 3.2s ease-out 2; }
+
+/* ---------- OWL animations ---------- */
+.bg-character.active.char-owl.mode-swoop .ch-actor { animation: owSwoop 6.8s cubic-bezier(.25, .06, .2, 1) forwards; }
+.bg-character.active.char-owl.mode-perch .ch-actor { animation: owPerch 6.2s ease-in-out forwards; }
+.bg-character.active.char-owl.mode-shadow .ch-actor { animation: owShadow 7.6s ease-in-out forwards; }
+.bg-character.active.char-owl .ow-wing-l { animation: owWingL .95s ease-in-out 7; }
+.bg-character.active.char-owl .ow-wing-r { animation: owWingR .95s ease-in-out 7; }
+.bg-character.active.char-owl .dg-ring-1 { animation: dgRingSoft 6.4s ease-out forwards; }
+.bg-character.active.char-owl .dg-ring-2 { animation: dgRingSoft 6.4s .26s ease-out forwards; }
+.bg-character.active.char-owl .dg-spark { animation: dgSparkSoft 6.4s ease-out forwards; }
+.bg-character.active.char-owl:not(.mode-shadow) .ch-flash { animation: chFlashSoft 6.4s ease-out forwards; }
+
+/* ---------- KITSUNE animations ---------- */
+.bg-character.active.char-kitsune.mode-dash .ch-actor { animation: ktDash 6.8s ease-in-out forwards; }
+.bg-character.active.char-kitsune.mode-orbit .ch-actor { animation: ktOrbit 7.4s ease-in-out forwards; }
+.bg-character.active.char-kitsune.mode-rise .ch-actor { animation: ktRise 6.4s ease-in-out forwards; }
+.bg-character.active.char-kitsune .kt-tails { animation: ktTailWave 1.1s ease-in-out 7; }
+.bg-character.active.char-kitsune .kt-tail-a { animation: dgTail .95s ease-in-out 8; }
+.bg-character.active.char-kitsune .kt-tail-b { animation: ktTailWave 1.3s ease-in-out 6; }
+.bg-character.active.char-kitsune .dg-ring-1 { animation: dgRingSoft 6.8s ease-out forwards; }
+.bg-character.active.char-kitsune .dg-ring-2 { animation: dgRingSoft 6.8s .24s ease-out forwards; }
+.bg-character.active.char-kitsune .dg-wisp { animation: ktWisp 6.8s ease-in-out forwards; }
+.bg-character.active.char-kitsune .ch-flash { animation: chFlashSoft 6.8s ease-out forwards; }
+
+/* ---------- Shared & specific keyframes ---------- */
+@keyframes dgSwoop {
+    0%   { opacity: 0; transform: translate(-58vw, 56vh) scale(.82) rotate(-10deg); }
+    16%  { opacity: var(--char-opacity, .7); transform: translate(-2vw, 24vh) scale(.98) rotate(-4deg); }
+    38%  { opacity: var(--char-opacity, .7); transform: translate(12vw, 14vh) scale(1.06) rotate(-2deg); }
+    58%  { opacity: var(--char-opacity, .7); transform: translate(14vw, 12vh) scale(1.08) rotate(-5deg); }
+    78%  { opacity: calc(var(--char-opacity, .7) * .85); transform: translate(52vw, 0vh) scale(.94) rotate(-8deg); }
+    100% { opacity: 0; transform: translate(112vw, -18vh) scale(.76) rotate(-12deg); }
+}
+@keyframes dgRise {
+    0%   { opacity: 0; transform: translate(14vw, 108vh) scale(.88) rotate(-6deg); }
+    24%  { opacity: var(--char-opacity, .7); transform: translate(12vw, 18vh) scale(1.08) rotate(-3deg); }
+    62%  { opacity: var(--char-opacity, .7); transform: translate(12vw, 14vh) scale(1.1) rotate(-6deg); }
+    100% { opacity: 0; transform: translate(18vw, -54vh) scale(.88) rotate(-12deg); }
+}
+@keyframes dgShadow {
+    0%   { opacity: 0; transform: translate(106vw, 58vh) scaleX(-1) scale(.92) rotate(-5deg); }
+    20%  { opacity: calc(var(--char-opacity, .7) * .6); transform: translate(48vw, 30vh) scaleX(-1) scale(1.04) rotate(-3deg); }
+    52%  { opacity: calc(var(--char-opacity, .7) * .65); transform: translate(16vw, 18vh) scaleX(-1) scale(1.08) rotate(-5deg); }
+    82%  { opacity: calc(var(--char-opacity, .7) * .48); transform: translate(-28vw, 8vh) scaleX(-1) scale(.96) rotate(-6deg); }
+    100% { opacity: 0; transform: translate(-64vw, -6vh) scaleX(-1) scale(.84) rotate(-8deg); }
+}
+@keyframes dgPerch {
+    0%   { opacity: 0; transform: translate(78vw, -28vh) scaleX(-1) scale(.82) rotate(12deg); }
+    22%  { opacity: var(--char-opacity, .7); transform: translate(40vw, 2vh) scaleX(-1) scale(1.0) rotate(6deg); }
+    66%  { opacity: var(--char-opacity, .7); transform: translate(38vw, 4vh) scaleX(-1) scale(1.04) rotate(3deg); }
+    100% { opacity: 0; transform: translate(86vw, -28vh) scaleX(-1) scale(.76) rotate(16deg); }
+}
+@keyframes dgFlapFront { 0%, 100% { transform: rotate(-18deg) scaleY(1.06); } 50% { transform: rotate(24deg) scaleY(.72); } }
+@keyframes dgFlapBack { 0%, 100% { transform: rotate(-9deg) scaleY(.98); } 50% { transform: rotate(17deg) scaleY(.76); } }
+@keyframes dgFlapGentle { 0%, 100% { transform: rotate(-9deg) scaleY(1.03); } 50% { transform: rotate(11deg) scaleY(.86); } }
+@keyframes dgFlapGentleBack { 0%, 100% { transform: rotate(-5deg) scaleY(.99); } 50% { transform: rotate(9deg) scaleY(.88); } }
+@keyframes dgFlapFlare { 0%, 24% { transform: rotate(12deg) scaleY(.82); } 40%, 60% { transform: rotate(-30deg) scaleY(1.14); } 100% { transform: rotate(18deg) scaleY(.76); } }
+@keyframes dgFlapFlareBack { 0%, 24% { transform: rotate(8deg) scaleY(.85); } 40%, 60% { transform: rotate(-20deg) scaleY(1.06); } 100% { transform: rotate(12deg) scaleY(.8); } }
+@keyframes dgTail { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(7deg); } }
+@keyframes dgHeadRoar { 0%, 30%, 68%, 100% { transform: rotate(0deg); } 40%, 56% { transform: rotate(-12deg); } }
+@keyframes dgJawRoar { 0%, 32%, 66%, 100% { transform: rotate(0deg); } 40%, 56% { transform: rotate(32deg); } }
+@keyframes dgBreathOuter {
+    0%, 35% { opacity: 0; transform: scale(.25, .2) translate(-14px, 0); }
+    43% { opacity: .82; transform: scale(1.18, 1.12) translate(20px, -8px); }
+    56% { opacity: .72; transform: scale(1.34, 1.24) translate(34px, -12px); }
+    68%, 100% { opacity: 0; transform: scale(1.56, .72) translate(72px, -26px); }
+}
+@keyframes dgBreathMid {
+    0%, 36% { opacity: 0; transform: scale(.2, .2) translate(-10px, 0); }
+    44% { opacity: .9; transform: scale(1.1, 1.06) translate(16px, -6px); }
+    56% { opacity: .78; transform: scale(1.24, 1.12) translate(28px, -10px); }
+    67%, 100% { opacity: 0; transform: scale(1.38, .62) translate(58px, -22px); }
+}
+@keyframes dgBreathCore {
+    0%, 37% { opacity: 0; transform: scale(.15, .2); }
+    45% { opacity: .98; transform: scale(1.02, .96) translate(10px, -3px); }
+    55% { opacity: .76; transform: scale(1.12, .9) translate(18px, -5px); }
+    64%, 100% { opacity: 0; transform: scale(1.2, .42) translate(30px, -10px); }
+}
+@keyframes dgRing { 0%, 36% { opacity: 0; transform: scale(.25); } 41% { opacity: .88; transform: scale(.72); } 68%, 100% { opacity: 0; transform: scale(3.9); } }
+@keyframes dgRingSoft { 0%, 38% { opacity: 0; transform: scale(.25); } 44% { opacity: .48; transform: scale(.72); } 70%, 100% { opacity: 0; transform: scale(3.1); } }
+@keyframes dgSpark {
+    0%, 37% { opacity: 0; transform: translate(0, 0) scale(.6); }
+    44% { opacity: .98; transform: translate(calc(var(--sx) * .45), calc(var(--sy) * .45)) scale(1.2); }
+    68%, 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(.35); }
+}
+@keyframes dgSparkSoft {
+    0%, 38% { opacity: 0; transform: translate(0, 0) scale(.5); }
+    46% { opacity: .66; transform: translate(calc(var(--sx) * .4), calc(var(--sy) * .4)) scale(1.05); }
+    72%, 100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(.3); }
+}
+@keyframes chFlash { 0%, 35% { opacity: 0; } 44% { opacity: calc(var(--char-opacity, .7) * .8); } 62% { opacity: calc(var(--char-opacity, .7) * .35); } 74%, 100% { opacity: 0; } }
+@keyframes chFlashSoft { 0%, 34% { opacity: 0; } 46% { opacity: calc(var(--char-opacity, .7) * .45); } 68%, 100% { opacity: 0; } }
+
+/* Phoenix */
+@keyframes phRise {
+    0%   { opacity: 0; transform: translate(22vw, 108vh) scale(.84); }
+    28%  { opacity: var(--char-opacity, .7); transform: translate(20vw, 20vh) scale(1.06); }
+    60%  { opacity: var(--char-opacity, .7); transform: translate(20vw, 14vh) scale(1.12); }
+    100% { opacity: 0; transform: translate(22vw, -50vh) scale(.88); }
+}
+@keyframes phSwoop {
+    0%   { opacity: 0; transform: translate(-54vw, 54vh) rotate(-14deg) scale(.84); }
+    24%  { opacity: var(--char-opacity, .7); transform: translate(12vw, 22vh) rotate(-4deg) scale(1.02); }
+    58%  { opacity: var(--char-opacity, .7); transform: translate(26vw, 16vh) rotate(2deg) scale(1.08); }
+    100% { opacity: 0; transform: translate(112vw, -18vh) rotate(12deg) scale(.8); }
+}
+@keyframes phBurst {
+    0%   { opacity: 0; transform: translate(20vw, 22vh) scale(.42); }
+    24%  { opacity: var(--char-opacity, .7); transform: translate(20vw, 16vh) scale(1.04); }
+    58%  { opacity: var(--char-opacity, .7); transform: translate(20vw, 14vh) scale(1.16); }
+    100% { opacity: 0; transform: translate(20vw, 4vh) scale(1.36); }
+}
+@keyframes phWingL { 0%, 100% { transform: rotate(-16deg) scaleY(1.06); } 50% { transform: rotate(22deg) scaleY(.76); } }
+@keyframes phWingR { 0%, 100% { transform: rotate(16deg) scaleY(1.06); } 50% { transform: rotate(-22deg) scaleY(.76); } }
+
+/* Wolf */
+@keyframes wfRise {
+    0%   { opacity: 0; transform: translate(20vw, 96vh) scale(.92); }
+    22%  { opacity: var(--char-opacity, .7); transform: translate(20vw, 26vh) scale(1.04); }
+    72%  { opacity: var(--char-opacity, .7); transform: translate(20vw, 24vh) scale(1.06); }
+    100% { opacity: 0; transform: translate(20vw, 46vh) scale(.96); }
+}
+@keyframes wfProwl {
+    0%   { opacity: 0; transform: translate(-48vw, 34vh) scale(.9); }
+    24%  { opacity: var(--char-opacity, .7); transform: translate(16vw, 26vh) scale(1.02); }
+    68%  { opacity: var(--char-opacity, .7); transform: translate(24vw, 26vh) scale(1.04); }
+    100% { opacity: 0; transform: translate(96vw, 30vh) scale(.9); }
+}
+@keyframes wfShadow {
+    0%   { opacity: 0; transform: translate(22vw, 36vh) scale(.96); }
+    25%  { opacity: calc(var(--char-opacity, .7) * .56); transform: translate(22vw, 24vh) scale(1.05); }
+    70%  { opacity: calc(var(--char-opacity, .7) * .52); transform: translate(22vw, 24vh) scale(1.05); }
+    100% { opacity: 0; transform: translate(22vw, 20vh) scale(.98); }
+}
+@keyframes wfHeadHowl { 0%, 26%, 74%, 100% { transform: rotate(0deg); } 38%, 62% { transform: rotate(-22deg); } }
+@keyframes wfJawHowl { 0%, 30%, 70%, 100% { transform: rotate(0deg); } 40%, 60% { transform: rotate(24deg); } }
+@keyframes wfArc { 0%, 36% { opacity: 0; transform: scale(.25); } 44% { opacity: .88; transform: scale(.85); } 72%, 100% { opacity: 0; transform: scale(2.8); } }
+
+/* Koi */
+@keyframes kiSwim {
+    0%   { opacity: 0; transform: translate(-52vw, 50vh) rotate(-8deg) scale(.86); }
+    20%  { opacity: var(--char-opacity, .7); transform: translate(-6vw, 28vh) rotate(6deg) scale(.96); }
+    46%  { opacity: var(--char-opacity, .7); transform: translate(22vw, 42vh) rotate(-8deg) scale(1.02); }
+    74%  { opacity: var(--char-opacity, .7); transform: translate(56vw, 18vh) rotate(6deg) scale(.96); }
+    100% { opacity: 0; transform: translate(112vw, 34vh) rotate(-4deg) scale(.84); }
+}
+@keyframes kiCircle {
+    0%   { opacity: 0; transform: translate(4vw, 44vh) rotate(-18deg) scale(.86); }
+    24%  { opacity: var(--char-opacity, .7); transform: translate(26vw, 18vh) rotate(8deg) scale(1.02); }
+    52%  { opacity: var(--char-opacity, .7); transform: translate(42vw, 38vh) rotate(36deg) scale(1.04); }
+    78%  { opacity: var(--char-opacity, .7); transform: translate(16vw, 52vh) rotate(12deg) scale(.96); }
+    100% { opacity: 0; transform: translate(-44vw, 30vh) rotate(-12deg) scale(.84); }
+}
+@keyframes kiLeap {
+    0%   { opacity: 0; transform: translate(-44vw, 76vh) rotate(-26deg) scale(.84); }
+    32%  { opacity: var(--char-opacity, .7); transform: translate(18vw, 12vh) rotate(-6deg) scale(1.08); }
+    64%  { opacity: var(--char-opacity, .7); transform: translate(44vw, 26vh) rotate(22deg) scale(1.0); }
+    100% { opacity: 0; transform: translate(106vw, 82vh) rotate(32deg) scale(.82); }
+}
+@keyframes kiTail { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes kiFinTop { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(8deg); } }
+@keyframes kiFinBot { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(-8deg); } }
+@keyframes kiRipple { 0% { opacity: .68; transform: scale(.2); } 100% { opacity: 0; transform: scale(2.8); } }
+@keyframes kiBubble { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 25% { opacity: .75; } 100% { opacity: 0; transform: translateY(-68px) scale(1.25); } }
+
+/* Owl */
+@keyframes owSwoop {
+    0%   { opacity: 0; transform: translate(-44vw, -24vh) rotate(10deg) scale(.78); }
+    24%  { opacity: var(--char-opacity, .7); transform: translate(20vw, 16vh) rotate(0deg) scale(1.06); }
+    62%  { opacity: var(--char-opacity, .7); transform: translate(22vw, 18vh) rotate(0deg) scale(1.1); }
+    100% { opacity: 0; transform: translate(108vw, -26vh) rotate(-12deg) scale(.8); }
+}
+@keyframes owPerch {
+    0%   { opacity: 0; transform: translate(46vw, -30vh) scale(.78); }
+    24%  { opacity: var(--char-opacity, .7); transform: translate(40vw, 6vh) scale(.98); }
+    68%  { opacity: var(--char-opacity, .7); transform: translate(40vw, 8vh) scale(1.02); }
+    100% { opacity: 0; transform: translate(46vw, -34vh) scale(.76); }
+}
+@keyframes owShadow {
+    0%   { opacity: 0; transform: translate(22vw, 6vh) scale(.88); }
+    28%  { opacity: calc(var(--char-opacity, .7) * .54); transform: translate(22vw, 18vh) scale(1.06); }
+    72%  { opacity: calc(var(--char-opacity, .7) * .5); transform: translate(22vw, 18vh) scale(1.06); }
+    100% { opacity: 0; transform: translate(22vw, 24vh) scale(.92); }
+}
+@keyframes owWingL { 0%, 100% { transform: rotate(-14deg) scaleY(1.05); } 50% { transform: rotate(20deg) scaleY(.76); } }
+@keyframes owWingR { 0%, 100% { transform: rotate(14deg) scaleY(1.05); } 50% { transform: rotate(-20deg) scaleY(.76); } }
+
+/* Kitsune */
+@keyframes ktDash {
+    0%   { opacity: 0; transform: translate(-56vw, 48vh) rotate(-10deg) scale(.86); }
+    22%  { opacity: var(--char-opacity, .7); transform: translate(14vw, 22vh) rotate(-2deg) scale(1.04); }
+    58%  { opacity: var(--char-opacity, .7); transform: translate(22vw, 18vh) rotate(-4deg) scale(1.08); }
+    100% { opacity: 0; transform: translate(112vw, 6vh) rotate(-8deg) scale(.84); }
+}
+@keyframes ktOrbit {
+    0%   { opacity: 0; transform: translate(106vw, 42vh) scaleX(-1) rotate(-6deg) scale(.86); }
+    26%  { opacity: var(--char-opacity, .7); transform: translate(38vw, 18vh) scaleX(-1) rotate(2deg) scale(1.04); }
+    64%  { opacity: var(--char-opacity, .7); transform: translate(16vw, 24vh) scaleX(-1) rotate(-4deg) scale(1.06); }
+    100% { opacity: 0; transform: translate(-56vw, 10vh) scaleX(-1) rotate(-10deg) scale(.84); }
+}
+@keyframes ktRise {
+    0%   { opacity: 0; transform: translate(18vw, 102vh) scale(.88); }
+    26%  { opacity: var(--char-opacity, .7); transform: translate(18vw, 22vh) scale(1.06); }
+    68%  { opacity: var(--char-opacity, .7); transform: translate(18vw, 18vh) scale(1.08); }
+    100% { opacity: 0; transform: translate(22vw, -48vh) scale(.86); }
+}
+@keyframes ktTailWave { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes ktWisp {
+    0%, 10% { opacity: 0; transform: translate(0, 18px) scale(.5); }
+    35% { opacity: .9; transform: translate(calc(var(--wx) * .5), calc(var(--wy) * .5)) scale(1.1); }
+    68% { opacity: .7; transform: translate(var(--wx), var(--wy)) scale(.95); }
+    100% { opacity: 0; transform: translate(calc(var(--wx) * 1.2), calc(var(--wy) * 1.2 - 16px)) scale(.35); }
+}
+
